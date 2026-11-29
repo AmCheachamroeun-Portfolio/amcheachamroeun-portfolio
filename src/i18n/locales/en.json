@@ -5,43 +5,43 @@
     "pages": {
       "about": {
         "title": "About",
-        "description": "Roeun is a full-stack developer in Phnom Penh, Cambodia, building scalable, high-performance web applications with React, Next.js, TypeScript and NestJS."
+        "description": "Am Cheachamroeun is a full-stack developer in Phnom Penh, Cambodia, building scalable, high-performance web applications with React, Next.js, TypeScript and NestJS."
       },
       "projects": {
         "title": "Projects",
-        "description": "Selected projects and case studies by Roeun — frontend and full-stack work built with React, Next.js and NestJS."
+        "description": "Selected projects and case studies by Am Cheachamroeun — frontend and full-stack work built with React, Next.js and NestJS."
       },
       "skills": {
         "title": "Skills & Tech Stack",
-        "description": "The technologies Roeun works with: React, Vue, Angular, Next.js, TypeScript, Node.js, NestJS, GraphQL and databases."
+        "description": "The technologies Am Cheachamroeun works with: React, Vue, Angular, Next.js, TypeScript, Node.js, NestJS, GraphQL and databases."
       },
       "education": {
         "title": "Education",
-        "description": "Roeun's education and learning background."
+        "description": "Am Cheachamroeun's education and learning background."
       },
       "experience": {
         "title": "Work Experience",
-        "description": "Roeun's professional experience: positions, responsibilities, achievements and technologies."
+        "description": "Am Cheachamroeun's professional experience: positions, responsibilities, achievements and technologies."
       },
       "certificates": {
         "title": "Certificates",
-        "description": "Certificates and credentials earned by Roeun."
+        "description": "Certificates and credentials earned by Am Cheachamroeun."
       },
       "services": {
         "title": "Specializations",
-        "description": "Roeun's specializations: full-stack development, backend and API development, frontend engineering, FinTech, enterprise applications, real-time apps, security and testing."
+        "description": "Am Cheachamroeun's specializations: full-stack development, backend and API development, frontend engineering, FinTech, enterprise applications, real-time apps, security and testing."
       },
       "monitor": {
         "title": "System Monitor",
-        "description": "A live look at Roeun's skills by area and public GitHub activity."
+        "description": "A live look at Am Cheachamroeun's skills by area and public GitHub activity."
       },
       "terminal": {
         "title": "Terminal",
-        "description": "An interactive terminal to explore Roeun's portfolio with simple commands."
+        "description": "An interactive terminal to explore Am Cheachamroeun's portfolio with simple commands."
       },
       "contact": {
         "title": "Contact",
-        "description": "Get in touch with Roeun by email, LinkedIn, Telegram or GitHub."
+        "description": "Get in touch with Am Cheachamroeun by email, LinkedIn, Telegram or GitHub."
       },
       "settings": {
         "title": "Settings",

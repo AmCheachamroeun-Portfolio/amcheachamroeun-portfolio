@@ -5,43 +5,43 @@
     "pages": {
       "about": {
         "title": "អំពីខ្ញុំ",
-        "description": "Roeun ជាអ្នកអភិវឌ្ឍន៍ Full-Stack នៅភ្នំពេញ កម្ពុជា ដែលបង្កើតកម្មវិធីវេបអាចពង្រីកបាន និងមានប្រសិទ្ធភាពខ្ពស់ ដោយប្រើ React, Next.js, TypeScript និង NestJS។"
+        "description": "Am Cheachamroeun ជាអ្នកអភិវឌ្ឍន៍ Full-Stack នៅភ្នំពេញ កម្ពុជា ដែលបង្កើតកម្មវិធីវេបអាចពង្រីកបាន និងមានប្រសិទ្ធភាពខ្ពស់ ដោយប្រើ React, Next.js, TypeScript និង NestJS។"
       },
       "projects": {
         "title": "គម្រោង",
-        "description": "គម្រោង និងករណីសិក្សារបស់ Roeun — ការងារ Frontend និង Full-Stack ដោយប្រើ React, Next.js និង NestJS។"
+        "description": "គម្រោង និងករណីសិក្សារបស់ Am Cheachamroeun — ការងារ Frontend និង Full-Stack ដោយប្រើ React, Next.js និង NestJS។"
       },
       "skills": {
         "title": "ជំនាញ និងបច្ចេកវិទ្យា",
-        "description": "បច្ចេកវិទ្យាដែល Roeun ប្រើ៖ React, Vue, Angular, Next.js, TypeScript, Node.js, NestJS, GraphQL និងមូលដ្ឋានទិន្នន័យ។"
+        "description": "បច្ចេកវិទ្យាដែល Am Cheachamroeun ប្រើ៖ React, Vue, Angular, Next.js, TypeScript, Node.js, NestJS, GraphQL និងមូលដ្ឋានទិន្នន័យ។"
       },
       "education": {
         "title": "ការសិក្សា",
-        "description": "ប្រវត្តិការសិក្សា និងការរៀនសូត្ររបស់ Roeun។"
+        "description": "ប្រវត្តិការសិក្សា និងការរៀនសូត្ររបស់ Am Cheachamroeun។"
       },
       "experience": {
         "title": "បទពិសោធន៍ការងារ",
-        "description": "បទពិសោធន៍ការងាររបស់ Roeun៖ តួនាទី ភារកិច្ច សមិទ្ធផល និងបច្ចេកវិទ្យាដែលបានប្រើ។"
+        "description": "បទពិសោធន៍ការងាររបស់ Am Cheachamroeun៖ តួនាទី ភារកិច្ច សមិទ្ធផល និងបច្ចេកវិទ្យាដែលបានប្រើ។"
       },
       "certificates": {
         "title": "វិញ្ញាបនបត្រ",
-        "description": "វិញ្ញាបនបត្រដែល Roeun ទទួលបាន។"
+        "description": "វិញ្ញាបនបត្រដែល Am Cheachamroeun ទទួលបាន។"
       },
       "services": {
         "title": "ជំនាញឯកទេស",
-        "description": "ជំនាញឯកទេសរបស់ Roeun៖ ការអភិវឌ្ឍ Full-Stack, Backend និង API, វិស្វកម្ម Frontend, FinTech, កម្មវិធីសហគ្រាស, កម្មវិធីតាមពេលវេលាជាក់ស្តែង, សុវត្ថិភាព និងការធ្វើតេស្ត។"
+        "description": "ជំនាញឯកទេសរបស់ Am Cheachamroeun៖ ការអភិវឌ្ឍ Full-Stack, Backend និង API, វិស្វកម្ម Frontend, FinTech, កម្មវិធីសហគ្រាស, កម្មវិធីតាមពេលវេលាជាក់ស្តែង, សុវត្ថិភាព និងការធ្វើតេស្ត។"
       },
       "monitor": {
         "title": "ម៉ូនីទ័រប្រព័ន្ធ",
-        "description": "ទិដ្ឋភាពនៃជំនាញរបស់ Roeun តាមផ្នែក និងសកម្មភាព GitHub សាធារណៈ។"
+        "description": "ទិដ្ឋភាពនៃជំនាញរបស់ Am Cheachamroeun តាមផ្នែក និងសកម្មភាព GitHub សាធារណៈ។"
       },
       "terminal": {
         "title": "ទែមីណល",
-        "description": "ទែមីណលអន្តរកម្មសម្រាប់រុករកផលប័ត្ររបស់ Roeun ដោយពាក្យបញ្ជាសាមញ្ញ។"
+        "description": "ទែមីណលអន្តរកម្មសម្រាប់រុករកផលប័ត្ររបស់ Am Cheachamroeun ដោយពាក្យបញ្ជាសាមញ្ញ។"
       },
       "contact": {
         "title": "ទំនាក់ទំនង",
-        "description": "ទាក់ទង Roeun តាមអ៊ីមែល LinkedIn Telegram ឬ GitHub។"
+        "description": "ទាក់ទង Am Cheachamroeun តាមអ៊ីមែល LinkedIn Telegram ឬ GitHub។"
       },
       "settings": {
         "title": "ការកំណត់",

@@ -50,12 +50,12 @@ import type { TechKey } from '../lib/tech'
  * Set VITE_SITE_URL only to override it (for example when a custom domain replaces the Vercel one).
  */
 export const siteUrl = 'https://amcheachamroeun.vercel.app'
-/** Full name used in page titles, Open Graph and structured data (`profile.name` is the short display name). */
+/** Full name used in page titles, Open Graph and structured data. */
 export const fullName = 'Am Cheachamroeun'
 
 export const profile = {
-  name: 'Roeun', // [YOUR FULL NAME]
-  initials: 'R',
+  name: 'Am Cheachamroeun',
+  initials: 'AC',
   /** Shown in the logo as `${handle}${handleSuffix}` → "roeun.dev" */
   handle: 'roeun',
   handleSuffix: '.dev',

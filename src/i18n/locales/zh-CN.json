@@ -5,43 +5,43 @@
     "pages": {
       "about": {
         "title": "关于我",
-        "description": "Roeun 是一名位于柬埔寨金边的全栈开发者，使用 React、Next.js、TypeScript 和 NestJS 构建可扩展、高性能的 Web 应用。"
+        "description": "Am Cheachamroeun 是一名位于柬埔寨金边的全栈开发者，使用 React、Next.js、TypeScript 和 NestJS 构建可扩展、高性能的 Web 应用。"
       },
       "projects": {
         "title": "项目",
-        "description": "Roeun 的精选项目与案例研究——使用 React、Next.js 和 NestJS 完成的前端与全栈工作。"
+        "description": "Am Cheachamroeun 的精选项目与案例研究——使用 React、Next.js 和 NestJS 完成的前端与全栈工作。"
       },
       "skills": {
         "title": "技能与技术栈",
-        "description": "Roeun 使用的技术：React、Vue、Angular、Next.js、TypeScript、Node.js、NestJS、GraphQL 和数据库。"
+        "description": "Am Cheachamroeun 使用的技术：React、Vue、Angular、Next.js、TypeScript、Node.js、NestJS、GraphQL 和数据库。"
       },
       "education": {
         "title": "教育背景",
-        "description": "Roeun 的教育与学习背景。"
+        "description": "Am Cheachamroeun 的教育与学习背景。"
       },
       "experience": {
         "title": "工作经历",
-        "description": "Roeun 的工作经历：职位、职责、成就与使用的技术。"
+        "description": "Am Cheachamroeun 的工作经历：职位、职责、成就与使用的技术。"
       },
       "certificates": {
         "title": "证书",
-        "description": "Roeun 获得的证书与资质。"
+        "description": "Am Cheachamroeun 获得的证书与资质。"
       },
       "services": {
         "title": "专长领域",
-        "description": "Roeun 的专长：全栈开发、后端与 API 开发、前端工程、金融科技、企业应用、实时应用、安全与测试。"
+        "description": "Am Cheachamroeun 的专长：全栈开发、后端与 API 开发、前端工程、金融科技、企业应用、实时应用、安全与测试。"
       },
       "monitor": {
         "title": "系统监视器",
-        "description": "按领域查看 Roeun 的技能与公开的 GitHub 活动。"
+        "description": "按领域查看 Am Cheachamroeun 的技能与公开的 GitHub 活动。"
       },
       "terminal": {
         "title": "终端",
-        "description": "通过简单命令探索 Roeun 作品集的交互式终端。"
+        "description": "通过简单命令探索 Am Cheachamroeun 作品集的交互式终端。"
       },
       "contact": {
         "title": "联系",
-        "description": "通过邮箱、LinkedIn、Telegram 或 GitHub 联系 Roeun。"
+        "description": "通过邮箱、LinkedIn、Telegram 或 GitHub 联系 Am Cheachamroeun。"
       },
       "settings": {
         "title": "设置",
