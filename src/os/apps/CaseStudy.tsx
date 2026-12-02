@@ -7,9 +7,11 @@ import { MockBadge } from '../../components/ui/MockBadge'
 import { mockImages, pickImage } from '../../data/images'
 import { featuredProject, socials, type Project } from '../../data/portfolio'
 import { coverFor, getProjectMedia, type MediaShot } from '../../data/projectMedia'
+import { backendShowcases } from '../../data/showcases'
 import { useIsDark } from '../../hooks/useIsDark'
 import { SHOW_PLACEHOLDERS } from '../../lib/placeholder'
 import { publicLiveUrl } from '../../lib/url'
+import * as Backend from './BackendShowcase'
 import { ProjectActions } from './ProjectActions'
 import { easeOut } from '../../lib/motion'
 import { MediaGallery, ProjectVideo, type GalleryItem, type GallerySet } from './MediaGallery'
@@ -17,6 +19,8 @@ import { BrowserFrame, Eyebrow, Pill, SmartImage, TechBadge } from './shared'
 
 export type ProjectText = {
   tagline?: string
+  /** optional longer text for the project card (the tagline is used otherwise) */
+  card?: string
   description: string
   highlights: string[]
 }
@@ -30,7 +34,7 @@ type Study = {
 }
 
 /** Category worked out from the technology list (or set explicitly with `category` in portfolio.ts). */
-export function projectCategory(p: Project): 'frontend' | 'fullstack' | 'backend' | 'cms' {
+export function projectCategory(p: Project): NonNullable<Project['category']> {
   if (p.category) return p.category
   const tech = p.tech.map((x) => x.toLowerCase())
   if (tech.includes('wordpress')) return 'cms'
@@ -48,6 +52,8 @@ const layerOf = (name: string): 'client' | 'server' | 'data' | 'infra' => {
   if (['postgresql', 'mongodb', 'mysql', 'supabase', 'firebase', 'wordpress'].includes(n)) return 'data'
   return 'infra'
 }
+
+type Block = { id: string; label: string; body: ReactNode; tag?: ReactNode; show?: boolean }
 
 /** One numbered section: label on the left, content on the right. */
 function Section({ id, n, title, children, tag }: { id: string; n: number; title: string; children: ReactNode; tag?: ReactNode }) {
@@ -128,11 +134,21 @@ export function CaseStudy({
   const shotItem = (s: MediaShot): GalleryItem => {
     const key = `content.projects.${project.slug}.media.${s.id}`
     const caption = i18n.exists(key) ? (t(key as 'content.projects.cashcompass.tagline')) : s.caption
-    return { id: s.id, caption, alt: t('os.projects.study.shotAltReal', { caption, name: project.name }), remote: s.remote }
+    const altKey = `content.projects.${project.slug}.mediaAlt.${s.id}`
+    const description = i18n.exists(altKey) ? t(altKey as 'content.projects.cashcompass.tagline') : t('os.projects.study.shotAltReal', { caption, name: project.name })
+    return { id: s.id, caption, alt: description, remote: s.remote, zoom: s.zoom }
+  }
+  /* a backend project: extra sections (data/showcases.ts) and a gallery grouped by role */
+  const showcase = backendShowcases[project.slug]
+  const showcaseText = showcase ? (t(`content.projects.${project.slug}.showcase` as 'content.projects.school-management-system.showcase', { returnObjects: true }) as unknown as Backend.ShowcaseText) : undefined
+  const findDiagram: Backend.FindDiagram = (id) => {
+    const s = media?.diagrams.find((d) => d.id === id)
+    return s && shotItem(s)
   }
   const sets: GallerySet[] = []
   if (media?.desktop.length) sets.push({ id: 'desktop', label: t('os.projects.study.sets.desktop'), items: media.desktop.map(shotItem) })
   if (media?.mobile.length) sets.push({ id: 'mobile', label: t('os.projects.study.sets.mobile'), portrait: true, items: media.mobile.map(shotItem) })
+  for (const g of media?.groups ?? []) sets.push({ id: g.id, label: t(`os.projects.study.groups.${g.id}`), contain: true, items: g.items.map(shotItem) })
   /* nothing configured: the project's own `gallery` paths, or its preview + labelled mock frames */
   const legacy = useMemo(() => {
     if (project.gallery?.length) return project.gallery.map((src) => ({ src, isMock: false }))
@@ -155,34 +171,6 @@ export function CaseStudy({
     }))
     .filter((l) => l.items.length)
 
-  // sections whose real text has not been written yet stay hidden in production (visible in dev, with a placeholder tag)
-  const vis: Record<string, boolean> = {
-    overview: true,
-    objectives: !!real.objectives || SHOW_PLACEHOLDERS,
-    problem: (!!real.problem && !!real.solution) || SHOW_PLACEHOLDERS,
-    role: !!real.role || SHOW_PLACEHOLDERS,
-    stack: true,
-    features: true,
-    architecture: !!real.architecture || SHOW_PLACEHOLDERS,
-    challenges: !!real.challenges || SHOW_PLACEHOLDERS,
-    demo: hasDemo,
-    gallery: sets.length > 0 && (sets.some((x) => x.items.some((g) => !g.isMock)) || SHOW_PLACEHOLDERS),
-  }
-  const order = Object.keys(vis).filter((k) => vis[k])
-  const num = (id: string) => order.indexOf(id) + 1
-  const sections = [
-    ['overview', t('os.projects.study.overview')],
-    ['objectives', t('os.projects.study.objectives')],
-    ['problem', t('os.projects.study.problemSolution')],
-    ['role', t('os.projects.study.role')],
-    ['stack', t('os.projects.study.stack')],
-    ['features', t('os.projects.study.features')],
-    ['architecture', t('os.projects.study.architecture')],
-    ['challenges', t('os.projects.study.challenges')],
-    ['demo', t('os.projects.study.demo')],
-    ['gallery', t('os.projects.study.gallery')],
-  ] as const
-  const shownSections = sections.filter(([id]) => vis[id])
   const scroller = useRef<HTMLDivElement>(null)
   const settle = useRef<number[]>([])
   const clearSettle = () => {
@@ -210,7 +198,176 @@ export function CaseStudy({
     settle.current = [window.setTimeout(recheck, 900), window.setTimeout(recheck, 2200)]
   }
 
+
   const links = <ProjectActions project={project} fallbackRepo={socials.github.url} />
+
+  /* ── the sections, in page order. Sections whose real text has not been written yet stay hidden in production
+     (visible in dev, with a placeholder tag). ── */
+  const facts = (
+    <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-border bg-card-border @2xl:grid-cols-4">
+      {[
+        [t('os.projects.study.facts.category'), t(`os.projects.category.${category}`)],
+        [t('os.projects.study.facts.status'), publicLiveUrl(project.liveUrl) ? t('projects.live') : t('projects.repoOnly')],
+        [t('os.projects.study.facts.stack'), String(project.tech.length)],
+        [t('os.projects.study.facts.repo'), project.repoUrl ? 'GitHub' : socials.github.label],
+      ].map(([k, v]) => (
+        <div key={k} className="bg-sheet px-4 py-3">
+          <dt className="font-mono text-[10px] uppercase tracking-wider text-faint">{k}</dt>
+          <dd className="mt-0.5 break-words text-[14px] font-medium">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+
+  const overview: Block = {
+    id: 'overview',
+    label: t('os.projects.study.overview'),
+    body: (
+      <>
+        <p className="max-w-3xl text-[15px] leading-8 text-muted">{text.description}</p>
+        {showcaseText && <Backend.OverviewCards text={showcaseText} />}
+        {facts}
+      </>
+    ),
+  }
+  const stack: Block = {
+    id: 'stack',
+    label: t('os.projects.study.stack'),
+    body: (
+      <ul className="flex flex-wrap gap-2">
+        {project.tech.map((n) => (
+          <li key={n}>
+            <TechBadge name={n} />
+          </li>
+        ))}
+      </ul>
+    ),
+  }
+  const challenges: Block = {
+    id: 'challenges',
+    label: t('os.projects.study.challenges'),
+    show: !!real.challenges || SHOW_PLACEHOLDERS,
+    tag: tag(!!real.challenges),
+    body: bullets(study.challenges),
+  }
+  const demo: Block = {
+    id: 'demo',
+    label: t('os.projects.study.demo'),
+    show: hasDemo,
+    body: <ProjectVideo src={media?.video} gif={media?.gif} poster={media?.poster} title={t('os.projects.study.demoLabel', { name: project.name })} />,
+  }
+  const galleryTitle = showcase ? t('os.projects.study.apiGallery') : t('os.projects.study.gallery')
+  const gallery: Block = {
+    id: 'gallery',
+    label: galleryTitle,
+    show: sets.length > 0 && (sets.some((x) => x.items.some((g) => !g.isMock)) || SHOW_PLACEHOLDERS),
+    body: (
+      <>
+        {showcaseText && <p className="mb-4 max-w-3xl text-[14px] leading-7 text-muted">{showcaseText.apiNote}</p>}
+        {sets.length > 0 && <MediaGallery title={galleryTitle} sets={sets} />}
+      </>
+    ),
+  }
+
+  const blocks: Block[] =
+    showcase && showcaseText
+      ? [
+          overview,
+          { id: 'stats', label: t('os.projects.study.statistics'), body: <Backend.Statistics showcase={showcase} text={showcaseText} /> },
+          stack,
+          { id: 'roles', label: t('os.projects.study.roles'), body: <Backend.Roles text={showcaseText} /> },
+          { id: 'workflows', label: t('os.projects.study.workflows'), body: <Backend.Workflows showcase={showcase} text={showcaseText} find={findDiagram} /> },
+          { id: 'architecture', label: t('os.projects.study.systemArchitecture'), body: <Backend.Architecture showcase={showcase} text={showcaseText} find={findDiagram} /> },
+          { id: 'database', label: t('os.projects.study.database'), body: <Backend.Database showcase={showcase} text={showcaseText} find={findDiagram} /> },
+          { id: 'security', label: t('os.projects.study.security'), body: <Backend.Security showcase={showcase} text={showcaseText} find={findDiagram} /> },
+          gallery,
+          { id: 'testing', label: t('os.projects.study.testing'), body: <Backend.Testing text={showcaseText} /> },
+          challenges,
+          demo,
+          { id: 'source', label: t('os.projects.study.sourceCode'), body: <Backend.Source project={project} text={showcaseText} /> },
+        ]
+      : [
+          overview,
+          { id: 'objectives', label: t('os.projects.study.objectives'), show: !!real.objectives || SHOW_PLACEHOLDERS, tag: tag(!!real.objectives), body: bullets(study.objectives) },
+          {
+            id: 'problem',
+            label: t('os.projects.study.problemSolution'),
+            show: (!!real.problem && !!real.solution) || SHOW_PLACEHOLDERS,
+            tag: tag(!!real.problem && !!real.solution),
+            body: (
+              <div className="grid gap-3 @2xl:grid-cols-2">
+                {[
+                  [t('os.projects.study.problem'), study.problem],
+                  [t('os.projects.study.solution'), study.solution],
+                ].map(([k, v]) => (
+                  <div key={k} className="rounded-xl border border-card-border bg-bg-subtle/60 p-4">
+                    <Eyebrow>{k}</Eyebrow>
+                    <p className="mt-2 text-[14px] leading-7 text-muted">{v}</p>
+                  </div>
+                ))}
+              </div>
+            ),
+          },
+          { id: 'role', label: t('os.projects.study.role'), show: !!real.role || SHOW_PLACEHOLDERS, tag: tag(!!real.role), body: bullets(study.role) },
+          stack,
+          {
+            id: 'features',
+            label: t('os.projects.study.features'),
+            body: (
+              <ol className="grid gap-3 @2xl:grid-cols-2">
+                {text.highlights.map((h, i) => (
+                  <li
+                    key={i}
+                    className="group flex gap-3 rounded-xl border border-card-border bg-bg-subtle/60 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50"
+                  >
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-graphite font-mono text-[11px] text-neon ring-1 ring-neon/30">
+                      {i + 1}
+                    </span>
+                    <span className="text-[14px] leading-7">{h}</span>
+                  </li>
+                ))}
+              </ol>
+            ),
+          },
+          {
+            id: 'architecture',
+            label: t('os.projects.study.architecture'),
+            show: !!real.architecture || SHOW_PLACEHOLDERS,
+            tag: tag(!!real.architecture),
+            body: (
+              <>
+                <p className="max-w-3xl text-[14px] leading-7 text-muted">{study.architecture}</p>
+                <figure className="mt-5">
+                  <div className="os-chrome rounded-xl border border-edge bg-graphite p-4 text-warm">
+                    {layers.map((l, i) => (
+                      <div key={l.key}>
+                        {i > 0 && <div aria-hidden="true" className="mx-auto h-4 w-px border-l border-dashed border-neon/50" />}
+                        <div className="flex flex-col gap-2 rounded-lg border border-edge bg-graphite-2 px-3 py-2.5 @md:flex-row @md:items-center @md:gap-4">
+                          <span className="w-44 shrink-0 font-mono text-[10.5px] uppercase tracking-[0.14em] text-neon">
+                            {t(`os.projects.study.layers.${l.key}`)}
+                          </span>
+                          <ul className="flex flex-wrap gap-1.5">
+                            {l.items.map((x) => (
+                              <li key={x} className="rounded-md border border-edge px-2 py-0.5 font-mono text-[11.5px]">
+                                {x}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <figcaption className="mt-2 font-mono text-[10.5px] text-faint">{t('os.projects.study.stackNote')}</figcaption>
+                </figure>
+              </>
+            ),
+          },
+          challenges,
+          demo,
+          gallery,
+        ]
+  const shown = blocks.filter((b) => b.show !== false)
+  const jumps = shown.filter((b) => b.id === 'demo' || b.id === 'gallery')
 
   return (
     <div ref={scroller} className="@container h-full overflow-y-auto scroll-smooth motion-reduce:scroll-auto">
@@ -246,16 +403,16 @@ export function CaseStudy({
           <h1 className="mt-3 text-[clamp(1.75rem,4.2cqw,2.9rem)] font-semibold leading-[1.05] tracking-tight">{project.name}</h1>
           {text.tagline && <p className="mt-2 max-w-2xl text-[15px] text-neon">{text.tagline}</p>}
           <div className="mt-5">{links}</div>
-          {(vis.demo || vis.gallery) && (
+          {jumps.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px]">
-              {(['demo', 'gallery'] as const).filter((id) => vis[id]).map((id) => (
+              {jumps.map((b) => (
                 <button
-                  key={id}
+                  key={b.id}
                   type="button"
-                  onClick={() => go(id)}
+                  onClick={() => go(b.id)}
                   className="inline-flex items-center gap-1 rounded-md py-1 text-steel transition-colors hover:text-neon"
                 >
-                  {t(`os.projects.study.${id}`)}
+                  {b.label}
                   <ArrowRight size={12} className="rotate-90" aria-hidden="true" />
                 </button>
               ))}
@@ -270,7 +427,7 @@ export function CaseStudy({
             transition={{ duration: 0.4, ease: easeOut }}
             className="relative mt-7 px-5 @2xl:px-10"
           >
-            <BrowserFrame label={`${project.slug}.app`} className="relative mx-auto max-w-4xl rounded-b-none border-b-0">
+            <BrowserFrame label={`${project.slug}.${category === 'restapi' ? 'api' : 'app'}`} className="relative mx-auto max-w-4xl rounded-b-none border-b-0">
               <SmartImage
                 key={hero.src}
                 src={hero.src}
@@ -289,7 +446,7 @@ export function CaseStudy({
         aria-label={t('os.projects.study.sections')}
         className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-card-border bg-sheet/90 px-4 py-2 backdrop-blur [scrollbar-width:none] @2xl:px-8"
       >
-        {shownSections.map(([id, label]) => (
+        {shown.map(({ id, label }) => (
           <button
             key={id}
             type="button"
@@ -302,122 +459,11 @@ export function CaseStudy({
       </nav>
 
       <div className="px-5 pb-8 @2xl:px-8">
-        <Section id="cs-overview" n={num('overview')} title={t('os.projects.study.overview')}>
-          <p className="max-w-3xl text-[15px] leading-8 text-muted">{text.description}</p>
-          <dl className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-border bg-card-border @2xl:grid-cols-4">
-            {[
-              [t('os.projects.study.facts.category'), t(`os.projects.category.${category}`)],
-              [t('os.projects.study.facts.status'), publicLiveUrl(project.liveUrl) ? t('projects.live') : t('projects.repoOnly')],
-              [t('os.projects.study.facts.stack'), String(project.tech.length)],
-              [t('os.projects.study.facts.repo'), project.repoUrl ? 'GitHub' : socials.github.label],
-            ].map(([k, v]) => (
-              <div key={k} className="bg-sheet px-4 py-3">
-                <dt className="font-mono text-[10px] uppercase tracking-wider text-faint">{k}</dt>
-                <dd className="mt-0.5 truncate text-[14px] font-medium">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </Section>
-
-        {vis.objectives && (
-        <Section id="cs-objectives" n={num('objectives')} title={t('os.projects.study.objectives')} tag={tag(!!real.objectives)}>
-          {bullets(study.objectives)}
-        </Section>
-        )}
-
-        {vis.problem && (
-        <Section id="cs-problem" n={num('problem')} title={t('os.projects.study.problemSolution')} tag={tag(!!real.problem && !!real.solution)}>
-          <div className="grid gap-3 @2xl:grid-cols-2">
-            {[
-              [t('os.projects.study.problem'), study.problem],
-              [t('os.projects.study.solution'), study.solution],
-            ].map(([k, v]) => (
-              <div key={k} className="rounded-xl border border-card-border bg-bg-subtle/60 p-4">
-                <Eyebrow>{k}</Eyebrow>
-                <p className="mt-2 text-[14px] leading-7 text-muted">{v}</p>
-              </div>
-            ))}
-          </div>
-        </Section>
-        )}
-
-        {vis.role && (
-        <Section id="cs-role" n={num('role')} title={t('os.projects.study.role')} tag={tag(!!real.role)}>
-          {bullets(study.role)}
-        </Section>
-        )}
-
-        <Section id="cs-stack" n={num('stack')} title={t('os.projects.study.stack')}>
-          <ul className="flex flex-wrap gap-2">
-            {project.tech.map((n) => (
-              <li key={n}>
-                <TechBadge name={n} />
-              </li>
-            ))}
-          </ul>
-        </Section>
-
-        <Section id="cs-features" n={num('features')} title={t('os.projects.study.features')}>
-          <ol className="grid gap-3 @2xl:grid-cols-2">
-            {text.highlights.map((h, i) => (
-              <li
-                key={i}
-                className="group flex gap-3 rounded-xl border border-card-border bg-bg-subtle/60 p-4 transition-all hover:-translate-y-0.5 hover:border-primary/50"
-              >
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-graphite font-mono text-[11px] text-neon ring-1 ring-neon/30">
-                  {i + 1}
-                </span>
-                <span className="text-[14px] leading-7">{h}</span>
-              </li>
-            ))}
-          </ol>
-        </Section>
-
-        {vis.architecture && (
-        <Section id="cs-architecture" n={num('architecture')} title={t('os.projects.study.architecture')} tag={tag(!!real.architecture)}>
-          <p className="max-w-3xl text-[14px] leading-7 text-muted">{study.architecture}</p>
-          <figure className="mt-5">
-            <div className="os-chrome rounded-xl border border-edge bg-graphite p-4 text-warm">
-              {layers.map((l, i) => (
-                <div key={l.key}>
-                  {i > 0 && <div aria-hidden="true" className="mx-auto h-4 w-px border-l border-dashed border-neon/50" />}
-                  <div className="flex flex-col gap-2 rounded-lg border border-edge bg-graphite-2 px-3 py-2.5 @md:flex-row @md:items-center @md:gap-4">
-                    <span className="w-44 shrink-0 font-mono text-[10.5px] uppercase tracking-[0.14em] text-neon">
-                      {t(`os.projects.study.layers.${l.key}`)}
-                    </span>
-                    <ul className="flex flex-wrap gap-1.5">
-                      {l.items.map((x) => (
-                        <li key={x} className="rounded-md border border-edge px-2 py-0.5 font-mono text-[11.5px]">
-                          {x}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <figcaption className="mt-2 font-mono text-[10.5px] text-faint">{t('os.projects.study.stackNote')}</figcaption>
-          </figure>
-        </Section>
-        )}
-
-        {vis.challenges && (
-        <Section id="cs-challenges" n={num('challenges')} title={t('os.projects.study.challenges')} tag={tag(!!real.challenges)}>
-          {bullets(study.challenges)}
-        </Section>
-        )}
-
-        {vis.demo && (
-          <Section id="cs-demo" n={num('demo')} title={t('os.projects.study.demo')}>
-            <ProjectVideo src={media?.video} gif={media?.gif} poster={media?.poster} title={t('os.projects.study.demoLabel', { name: project.name })} />
+        {shown.map((b, i) => (
+          <Section key={b.id} id={`cs-${b.id}`} n={i + 1} title={b.label} tag={b.tag}>
+            {b.body}
           </Section>
-        )}
-
-        {vis.gallery && (
-          <Section id="cs-gallery" n={num('gallery')} title={t('os.projects.study.gallery')}>
-            <MediaGallery title={t('os.projects.study.gallery')} sets={sets} />
-          </Section>
-        )}
+        ))}
 
         {/* ── footer: links + next project ── */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-card-border pt-7">

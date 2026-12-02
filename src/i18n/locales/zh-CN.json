@@ -9,7 +9,7 @@
       },
       "projects": {
         "title": "项目",
-        "description": "Am Cheachamroeun 的精选项目与案例研究——使用 React、Next.js 和 NestJS 完成的前端与全栈工作。"
+        "description": "Am Cheachamroeun 的精选项目与案例研究——使用 React、Next.js、NestJS 和 Spring Boot 完成的前端、全栈与后端工作。"
       },
       "skills": {
         "title": "技能与技术栈",
@@ -410,6 +410,214 @@
           "mobile-03-editor": "手机端编辑器",
           "mobile-04-preview": "手机端预览"
         }
+      },
+      "school-management-system": {
+        "tagline": "基于角色权限的 Spring Boot 学校管理 REST API",
+        "card": "功能完整的 Spring Boot 后端，面向四类用户角色，管理教务运作、学生选课与注册、考勤、成绩评定、学校财务以及沟通往来。",
+        "summary": "纯后端的 Spring Boot 学校管理 REST API：招生、考勤、成绩与财务，区分四种角色，并按记录归属控制访问权限。",
+        "description": "一个面向单所学校的后端系统，使用 Java 17 与 Spring Boot 4.1 构建。它只提供 REST API，没有网页端或移动端。管理员、教师、学生和家长只能看到自己有权查看的内容，覆盖从招生、课表到考勤、成绩、学费与缴费的全过程。这是我的一个学习项目。",
+        "highlights": [
+          "283 个 API 接口操作，涵盖教务、考勤、成绩、财务与消息",
+          "四种角色，同时进行角色校验与记录级归属校验",
+          "版本化管理的 PostgreSQL 数据库结构，配有自动化测试与 CI"
+        ],
+        "study": {
+          "challenges": [
+            "历史准确：带日期的课表时段让过去的考勤始终对应正确的课次",
+            "资金安全：缴费幂等键，冲正时保留原始记录",
+            "归属控制：教师、学生和家长只能访问属于自己的记录",
+            "验证中发现的缺陷：以 JSON 请求 PDF 收据曾返回 500，现返回 406，并有测试覆盖"
+          ]
+        },
+        "media": {
+          "diagram-01-architecture": "系统架构：模块化单体及其基础设施",
+          "diagram-02-erd-overview": "简化数据库设计：21 张核心表",
+          "diagram-03-erd-full": "详细数据库设计：全部 59 张表",
+          "diagram-04-authentication": "认证与授权时序图",
+          "diagram-05-workflow-admission": "招生与注册流程",
+          "diagram-06-workflow-attendance": "考勤与请假流程",
+          "diagram-07-workflow-grading": "作业与正式成绩评定流程",
+          "diagram-08-workflow-finance": "财务与缴费流程",
+          "admin-01-dashboard": "API 响应：管理员仪表盘，含待办事项与未结余额",
+          "admin-02-admission-enrollment": "API 响应：完成注册后的招生记录",
+          "admin-03-grade-audit-trail": "API 响应：成绩审计记录，从草稿到发布",
+          "admin-04-invoice-scholarship-cancellation": "API 响应：带奖学金调整、随后取消的账单",
+          "teacher-01-todays-lessons": "API 响应：教师当天的课程",
+          "teacher-03-assignment-submissions": "API 响应：已评分的作业提交（教师视角）",
+          "student-01-progress": "API 响应：学生档案、出勤率与近期成绩",
+          "student-02-submission-feedback": "API 响应：学生本人的作业提交与教师反馈",
+          "parent-01-family-dashboard": "API 响应：家长仪表盘，含待交作业与未结余额",
+          "parent-02-child-attendance": "API 响应：关联子女的考勤汇总",
+          "api-02-authenticated-request": "登录后发起经过认证的请求（密码与令牌已遮盖）",
+          "engineering-02-jacoco-coverage": "按功能包划分的 JaCoCo 覆盖率：行覆盖率 92.9%"
+        },
+        "mediaAlt": {
+          "diagram-01-architecture": "架构图：API 客户端、Spring Boot 请求链路、控制器、服务、持久层与基础设施",
+          "diagram-02-erd-overview": "21 张核心表的实体关系图",
+          "diagram-03-erd-full": "全部 59 张表及其字段的实体关系图",
+          "diagram-04-authentication": "时序图：登录、受保护请求、令牌刷新、登出与密码重置",
+          "diagram-05-workflow-admission": "流程图：从登记与审核申请到注册、分班、开通账号与选课",
+          "diagram-06-workflow-attendance": "流程图：记录考勤、提交与审批请假、更正错误记录",
+          "diagram-07-workflow-grading": "流程图：从发布作业、提交与批改到成绩发布、申诉与锁定",
+          "diagram-08-workflow-finance": "流程图：从生成账单、调整、分期、缴费与冲正到余额更新",
+          "admin-01-dashboard": "JSON 响应：各类待办数量与未结余额",
+          "admin-02-admission-enrollment": "JSON 响应：一条状态为 ENROLLED 的招生记录",
+          "admin-03-grade-audit-trail": "JSON 成绩历史：从 draft 到 submitted 再到 published",
+          "admin-04-invoice-scholarship-cancellation": "JSON 账单：含减 10 的调整、未缴费、状态为 CANCELLED",
+          "teacher-01-todays-lessons": "JSON 教师仪表盘：两节已排课程",
+          "teacher-03-assignment-submissions": "JSON 作业提交：教师看到的分数与反馈",
+          "student-01-progress": "JSON 演示学生档案：出勤率与近期成绩",
+          "student-02-submission-feedback": "JSON 作业提交：学生看到的提交次数、附件与反馈",
+          "parent-01-family-dashboard": "JSON 家长仪表盘：待交作业与未结余额",
+          "parent-02-child-attendance": "JSON 数据：一名子女按科目统计的考勤",
+          "api-02-authenticated-request": "登录响应（密码与令牌已遮盖）及随后的认证请求",
+          "engineering-02-jacoco-coverage": "各功能包的行覆盖率表格"
+        },
+        "showcase": {
+          "overview": {
+            "purpose": "通过一套 API 运行学校的教务与财务工作，同时确保每个人的数据只对有权限的人可见。",
+            "problems": "学校记录的规则很容易被破坏：谁可以查看或修改、过去的考勤属于哪节课、成绩何时仍可修改、账目余额是否一致。",
+            "scope": "仅后端，面向单所学校：招生、教务设置、课表、考勤、作业、成绩、财务、消息与报表。没有用户界面。",
+            "approach": "按功能划分的模块化单体：控制器保持精简，业务规则位于服务层，边界使用 DTO，数据库迁移版本化，并在真实 PostgreSQL 上进行测试。"
+          },
+          "statsNote": "数据测量于 2026 年 12 月 2 日。测试数量与覆盖率来自一次未包含 3 个 Actuator 测试的运行。",
+          "roles": {
+            "admin": {
+              "title": "管理员",
+              "items": [
+                "教务设置：学年、学期、班级、科目与课表",
+                "招生、注册与账号管理",
+                "考勤规则、请假与更正",
+                "成绩审批、发布与申诉处理",
+                "账单、奖学金、分期与缴费冲正",
+                "报表与学年结转"
+              ]
+            },
+            "teacher": {
+              "title": "教师",
+              "items": [
+                "个人课表与班级名单",
+                "考勤记录与更正申请",
+                "作业与提交批改",
+                "成绩册与成绩提交",
+                "与家长沟通"
+              ]
+            },
+            "student": {
+              "title": "学生",
+              "items": [
+                "个人仪表盘与自助选课",
+                "作业与提交",
+                "本人考勤与已发布成绩",
+                "成绩申诉",
+                "GPA、成绩单与成绩报告",
+                "账单与收据"
+              ]
+            },
+            "parent": {
+              "title": "家长",
+              "items": [
+                "仅可访问已关联的子女",
+                "考勤与学业进展",
+                "请假申请",
+                "成绩报告",
+                "账单与收据",
+                "与教师沟通"
+              ]
+            }
+          },
+          "workflows": {
+            "admission": {
+              "title": "招生与注册",
+              "text": "管理员登记并审核申请，为录取者办理注册、分班，并开通学生与家长账号。随后由管理员添加科目，或由学生在选课开放期间自行添加。"
+            },
+            "attendance": {
+              "title": "考勤与请假",
+              "text": "教师记录考勤，每次变更都保留在历史中。家长可为关联子女提交请假，由班主任或管理员审批；错误的记录需通过更正申请处理。"
+            },
+            "grading": {
+              "title": "作业与正式成绩",
+              "text": "学生提交作业，教师批改后以草稿形式写入成绩册。教师提交成绩，管理员发布并锁定，学生可对已发布成绩提出申诉。"
+            },
+            "finance": {
+              "title": "财务、奖学金与缴费",
+              "text": "账单由收费标准生成或手工创建。奖学金与折扣以调整记录体现，余额可分期缴纳；缴费错误通过冲正处理，原始记录不会被删除。"
+            }
+          },
+          "architecture": {
+            "text": "单一的 Spring Boot 应用，按功能划分包结构。API 客户端通过 HTTP 调用 REST 层；服务层承载业务规则，并使用 PostgreSQL、Redis 和上传目录。",
+            "points": [
+              {
+                "title": "REST API 层",
+                "text": "控制器使用经过校验的请求 DTO，统一异常处理，并提供 OpenAPI 文档。"
+              },
+              {
+                "title": "认证",
+                "text": "请求到达控制器之前，先经过 JWT 过滤器与登录限流。"
+              },
+              {
+                "title": "业务模块",
+                "text": "每个功能一个包，定时任务负责账单、逾期状态、提醒与清理。"
+              },
+              {
+                "title": "数据与基础设施",
+                "text": "PostgreSQL 配合 Flyway 迁移，Redis 用于令牌与限流，Docker Compose 运行本地服务。"
+              }
+            ]
+          },
+          "database": {
+            "text": "数据库结构共 59 张表，仅通过 63 个 Flyway 迁移脚本进行变更。可先看 21 张核心表，再打开详细图查看全部表；放大并缩放即可阅读。"
+          },
+          "security": {
+            "text": "每个请求先进行身份认证，再校验用户角色，最后校验记录归属。",
+            "items": [
+              {
+                "title": "JWT 访问令牌与刷新令牌",
+                "text": "访问令牌有效期 15 分钟。刷新令牌只能使用一次，以哈希形式存于 Redis，并可撤销。"
+              },
+              {
+                "title": "角色与记录归属",
+                "text": "先在服务方法上校验角色，再做记录级校验，使教师、学生和家长只能访问自己的数据。"
+              },
+              {
+                "title": "会话管理",
+                "text": "用户可查看并结束自己的会话；管理员可结束其他账号的会话。"
+              },
+              {
+                "title": "密码找回",
+                "text": "重置链接 15 分钟后失效；无论账号是否存在，找回请求的响应都相同。"
+              },
+              {
+                "title": "账号停用",
+                "text": "管理员可停用和恢复账号。多次登录失败会被限流。"
+              },
+              {
+                "title": "审计日志",
+                "text": "记录数据变更与批量下载的发起人和结果，不保存请求正文。"
+              }
+            ]
+          },
+          "apiNote": "本项目没有用户界面。以下图片是基于演示数据库的真实 API 响应与覆盖率报告，经渲染生成。",
+          "testing": {
+            "verified": [
+              "2026 年 12 月 2 日的一次实测中，550 个自动化测试全部通过，包括 Mockito 单元测试和基于 Testcontainers、连接 PostgreSQL 的集成测试。",
+              "同一次运行中，JaCoCo 测得行覆盖率为 92.9%。",
+              "main 分支（提交 cc5a855）的 GitHub Actions 已通过：完整的 Maven verify、打包 jar 检查、Docker 构建与启动，以及就绪健康检查。"
+            ],
+            "practices": [
+              "数据库结构变更全部通过 Flyway 迁移",
+              "使用 Docker Compose 运行本地服务",
+              "通过 Spring Boot Actuator 提供健康与就绪检查",
+              "GitHub Actions 对推送与拉取请求进行构建和测试"
+            ],
+            "pending": [
+              "尚未运行依赖漏洞扫描",
+              "学年结转由自动化测试覆盖，尚未在演示数据库上实际运行",
+              "没有公开部署，因此没有任何内容在生产环境中得到验证"
+            ]
+          },
+          "source": "完整的后端代码、迁移脚本、测试和 Postman 集合均在 GitHub 上。没有在线演示。"
+        }
       }
     },
     "services": {
@@ -718,6 +926,7 @@
         "frontend": "前端",
         "fullstack": "全栈",
         "backend": "后端与 API",
+        "restapi": "后端工程 / REST API",
         "cms": "无头 CMS"
       },
       "study": {
@@ -783,7 +992,43 @@
         "videoError": "无法加载此视频。",
         "playPreview": "播放动画预览",
         "prevShot": "上一张截图",
-        "nextShot": "下一张截图"
+        "nextShot": "下一张截图",
+        "statistics": "项目数据",
+        "roles": "各角色核心功能",
+        "workflows": "业务流程",
+        "systemArchitecture": "系统架构",
+        "database": "数据库设计",
+        "security": "认证与安全",
+        "apiGallery": "API 图库",
+        "testing": "测试与工程质量",
+        "sourceCode": "源代码",
+        "purpose": "目标",
+        "problems": "解决的问题",
+        "scope": "范围",
+        "approach": "技术方案",
+        "verified": "已验证",
+        "practices": "工程实践",
+        "pending": "尚未验证",
+        "enlarge": "放大查看",
+        "swipeHint": "可在图内滚动，或放大查看细节。",
+        "zoom": "缩放",
+        "zoomFit": "适应屏幕",
+        "stats": {
+          "operations": "API 接口操作",
+          "tables": "数据库表",
+          "migrations": "Flyway 迁移脚本",
+          "tests": "通过的自动化测试",
+          "coverage": "行覆盖率（JaCoCo）",
+          "roles": "用户角色"
+        },
+        "groups": {
+          "admin": "管理员",
+          "teacher": "教师",
+          "student": "学生",
+          "parent": "家长",
+          "api": "API",
+          "engineering": "工程与测试"
+        }
       }
     },
     "skills": {

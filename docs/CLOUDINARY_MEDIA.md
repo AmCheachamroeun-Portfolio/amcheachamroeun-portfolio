@@ -6,7 +6,7 @@ Nothing in this project uploads to Cloudinary, calls its API, or holds a secret.
 
 ## 1. Naming standard (permanent, for every project)
 
-Cloudinary public IDs must be unique, and two projects used the same file names (`01-landing-page.webp`). So **every project-specific media file starts with the project's own unique prefix** (the project slug, lowercase, no hyphen inside it):
+Cloudinary public IDs must be unique, and two projects used the same file names (`01-landing-page.webp`). So **every project-specific media file starts with the project's own unique prefix** (the project slug, lowercase, normally without a hyphen inside it; `school-management-system-` is the one agreed exception, handled by the `prefix` field in its `projectMedia.ts` entry):
 
 | Media type | Pattern | Example |
 | --- | --- | --- |
@@ -46,9 +46,11 @@ src/assets/projects/
 └── resume-craft/   covers/ demo/ mobile/ originals/ screenshots/ PORTFOLIO.md
 ```
 
+`school-management-system/` holds only its light cover and video poster (see section 9).
+
 Only `covers/*.webp` and `demo/*-poster.webp` are imported by the site (`src/data/projectMedia.ts`). Nothing else in these folders is bundled, so the restored files do not affect the build. Remove the duplicates only after the Cloudinary versions are verified.
 
-Code map: `src/lib/cloudinary.ts` (URL builder, `f_auto,q_auto,c_limit`, widths 480/960/1600), `src/data/projectMedia.ts` (the only place that lists media), `src/os/apps/MediaGallery.tsx` (gallery, viewer, video), captions in `content.projects.<slug>.media.<desktop|mobile>-<NN>-<feature>` in the three locale files.
+Code map: `src/lib/cloudinary.ts` (URL builder, `f_auto,q_auto,c_limit`, widths 480/960/1600), `src/data/projectMedia.ts` (the only place that lists media), `src/os/apps/MediaGallery.tsx` (gallery, viewer with zoom, video), `src/data/showcases.ts` + `src/os/apps/BackendShowcase.tsx` (backend case studies), captions in `content.projects.<slug>.media.<desktop|mobile>-<NN>-<feature>` in the three locale files.
 
 What a visitor's browser does: the Projects list loads only the local cover; a case study loads its cover, and the gallery/demo only when about to scroll into view; mobile screenshots only when the Mobile tab is opened; the MP4 only after Play (no autoplay, local poster); the GIF is never loaded together with the MP4.
 
@@ -148,3 +150,21 @@ Covers and posters stay local so the first view needs no extra network request. 
 ## 8. If something looks wrong
 
 Open the project, scroll to the gallery, and in the Network tab check that images come from `res.cloudinary.com` with `f_auto,q_auto`; the MP4 request should appear only after pressing play. A missing asset shows a small "unavailable" tile instead of breaking the page.
+
+## 9. School Management System (backend project)
+
+No user interface, so there are no desktop or mobile screenshots. It has diagrams and a gallery of API responses and test output rendered as images, grouped Admin / Teacher / Student / Parent / API / Engineering & testing.
+
+| Asset | Where | Naming |
+| --- | --- | --- |
+| Light cover, video poster | **Local** `src/assets/projects/school-management-system/{covers,demo}/` | `school-management-system-cover-light.webp`, `-demo-poster.webp` |
+| 8 diagrams | **Cloudinary** `portfolio/school-management-system/diagrams` | `school-management-system-diagram-NN-name` |
+| API and test images | **Cloudinary** `portfolio/school-management-system/screenshots/<group>` | `school-management-system-<group>-NN-name` |
+| Demo MP4 | **Cloudinary** `portfolio/school-management-system/demo` | `school-management-system-demo` |
+
+The full-size diagram and image preview also requests the untransformed upload (`/image/upload/<id>`) so small text stays readable at 50% and 100%.
+
+**Verification (2 Dec 2026):** 81 of 81 URLs the site can request returned HTTP 200 in the browser pane: 8 diagrams and 12 images, each at widths 480, 960, 1600 and untransformed, plus the video. The video also played (1920×1080, 74 s).
+
+**Not shown yet:** `api-01-swagger-overview`, `api-03-postman-workflow`, `engineering-03-docker-containers` and `engineering-04-actuator-or-ci` are not on Cloudinary (their URLs returned 404). They are `TODO_CLOUDINARY_…` rows in `projectMedia.ts`; replace a row's value with the public ID and add its pixel width and height. Four uploaded images are deliberately left out: see `docs/school-management-system/CLOUDINARY_ASSETS.md`.
+

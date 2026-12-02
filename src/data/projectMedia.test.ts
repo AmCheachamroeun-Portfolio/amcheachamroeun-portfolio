@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { gifUrl, mediaUrl } from '../lib/cloudinary'
+import en from '../i18n/locales/en.json'
+import km from '../i18n/locales/km.json'
+import zh from '../i18n/locales/zh-CN.json'
 import { getProjectMedia } from './projectMedia'
+import { backendShowcases } from './showcases'
 
 describe('Cloudinary URLs', () => {
   it('builds versionless, optimised image URLs from a public ID', () => {
@@ -38,5 +42,45 @@ describe('project media', () => {
       const m = getProjectMedia(slug)!
       for (const u of [m.coverDark, m.coverLight, m.poster]) expect(u && !u.includes('cloudinary')).toBeTruthy()
     }
+  })
+})
+
+describe('School Management System media', () => {
+  const slug = 'school-management-system'
+  const m = getProjectMedia(slug)!
+  const shots = m.groups.flatMap((g) => g.items)
+
+  it('has 8 diagrams and 12 images in six role groups, and no web or phone screenshots', () => {
+    expect([m.diagrams.length, shots.length]).toEqual([8, 12])
+    expect(m.groups.map((g) => g.id)).toEqual(['admin', 'teacher', 'student', 'parent', 'api', 'engineering'])
+    expect([m.desktop.length, m.mobile.length]).toEqual([0, 0])
+  })
+  it('never builds URLs for missing images and leaves out the ones held back', () => {
+    const urls = [...m.diagrams, ...shots].map((s) => s.remote.full.src).join(' ')
+    expect(urls).not.toMatch(/TODO|swagger|postman|docker|actuator/)
+    expect(urls).not.toMatch(/teacher-02|parent-03|engineering-01|student-03/)
+  })
+  it('delivers the untransformed upload to the zoom view', () => {
+    expect(m.diagrams[0].zoom).toEqual({ src: `https://res.cloudinary.com/df3cyznc/image/upload/${slug}-diagram-01-architecture`, width: 4888, height: 1486 })
+  })
+  it('keeps the cover and poster local, with no GIF', () => {
+    for (const u of [m.coverLight, m.poster]) expect(u && !u.includes('cloudinary')).toBeTruthy()
+    expect(m.gif).toBeUndefined()
+  })
+  it.each([
+    ['en', en],
+    ['km', km],
+    ['zh-CN', zh],
+  ] as const)('has a caption and alt text for every picture in %s', (_lang, locale) => {
+    const text = locale.content.projects[slug]
+    for (const s of [...m.diagrams, ...shots]) {
+      expect(text.media).toHaveProperty([s.id])
+      expect(text.mediaAlt).toHaveProperty([s.id])
+    }
+  })
+  it('draws every diagram the showcase asks for', () => {
+    const d = backendShowcases[slug].diagrams
+    const ids = new Set(m.diagrams.map((x) => x.id))
+    for (const id of [d.architecture, d.erdOverview, d.erdFull, d.authentication, ...d.workflows.map((w) => w.diagram)]) expect(ids.has(id)).toBe(true)
   })
 })

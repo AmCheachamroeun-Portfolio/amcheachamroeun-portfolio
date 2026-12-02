@@ -70,8 +70,30 @@ test.describe('projects', () => {
       await expect(a).toHaveAttribute('rel', /noopener/)
     }
     for (const a of await page.getByRole('link', { name: /source code/i }).all()) {
-      await expect(a).toHaveAttribute('href', /^https:\/\/github\.com\/AmCheachamroeun-Portfolio\//)
+      await expect(a).toHaveAttribute('href', /^https:\/\/github\.com\/(AmCheachamroeun-Portfolio|Am-CheaChamroeun)\//)
     }
+  })
+
+  test('the backend case study has its sections, grouped images and a repository link, but no live demo', async ({ page }) => {
+    await open(page, '/projects/school-management-system')
+    await expect(page.getByRole('heading', { level: 1, name: 'School Management System' })).toBeVisible()
+    for (const id of ['overview', 'stats', 'stack', 'roles', 'workflows', 'architecture', 'database', 'security', 'gallery', 'testing', 'challenges', 'demo', 'source']) await expect(page.locator(`#cs-${id}`)).toHaveCount(1)
+    await expect(page.getByRole('link', { name: /live demo/i })).toHaveCount(0)
+    await expect(page.getByRole('link', { name: /source code/i }).first()).toHaveAttribute('href', 'https://github.com/Am-CheaChamroeun/School-Management-System-Spring')
+    await page.locator('#cs-gallery').scrollIntoViewIfNeeded()
+    await expect(page.locator('#cs-gallery').getByRole('button', { name: /^(Admin|Teacher|Student|Parent|API|Engineering & testing)/ })).toHaveCount(6)
+  })
+
+  test('a diagram opens full size, zooms and returns focus when closed', async ({ page }) => {
+    await open(page, '/projects/school-management-system')
+    const enlarge = page.locator('#cs-architecture figcaption button')
+    await enlarge.click()
+    const viewer = page.getByRole('dialog')
+    await viewer.getByRole('button', { name: '100%' }).click()
+    await expect(viewer.getByRole('region')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(viewer).toHaveCount(0)
+    await expect(enlarge).toBeFocused()
   })
 
   test('a failed Cloudinary image shows a message instead of breaking the page', async ({ page }) => {

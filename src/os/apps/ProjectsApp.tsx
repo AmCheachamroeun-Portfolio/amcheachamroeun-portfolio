@@ -82,17 +82,21 @@ function ProjectCard({
       }`}
     >
       <button type="button" onClick={onSelect} aria-pressed={selected} aria-label={p.name} className="rounded-xl text-left">
-        <BrowserFrame label={`${p.slug}.app`}>
+        <BrowserFrame label={`${p.slug}.${category === 'restapi' ? 'api' : 'app'}`}>
           <Thumb project={p} className="aspect-[16/10] transition-transform duration-500 group-hover:scale-[1.03]" />
         </BrowserFrame>
       </button>
       <div className="flex flex-1 flex-col px-1.5 pb-1 pt-3">
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-primary">{t(`os.projects.category.${category}`)}</span>
-          <Status project={p} />
+          <span className="flex shrink-0">
+            <Status project={p} />
+          </span>
         </div>
         <p className="mt-1.5 truncate text-[15px] font-semibold">{p.name}</p>
-        {text.tagline && <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-5 text-muted">{text.tagline}</p>}
+        {(text.card ?? text.tagline) && (
+          <p className={`mt-0.5 text-[12.5px] leading-5 text-muted ${text.card ? 'line-clamp-4' : 'line-clamp-2'}`}>{text.card ?? text.tagline}</p>
+        )}
         <ul className="mt-2.5 flex flex-wrap gap-1">
           {shown.map((n) => (
             <li key={n}>
@@ -101,15 +105,18 @@ function ProjectCard({
           ))}
           {p.tech.length > shown.length && <li className="px-1 py-0.5 font-mono text-[10.5px] text-faint">+{p.tech.length - shown.length}</li>}
         </ul>
-        <ProjectActions project={p} size="sm" className="mt-3.5 [&>a]:flex-1" />
-        <button
-          type="button"
-          onClick={onPreview}
-          className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-primary"
-        >
-          {t('os.projects.preview')}
-          <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
-        </button>
+        {/* pinned to the bottom, so the buttons line up when one card in a row has a longer description */}
+        <div className="mt-auto flex flex-col pt-3.5">
+          <ProjectActions project={p} size="sm" className="[&>a]:flex-1" />
+          <button
+            type="button"
+            onClick={onPreview}
+            className="mt-2 inline-flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-[12.5px] font-medium text-muted transition-colors hover:text-primary"
+          >
+            {t('os.projects.preview')}
+            <ArrowRight size={13} className="transition-transform group-hover:translate-x-0.5" />
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -156,7 +163,7 @@ export default function ProjectsApp() {
           className="flex min-w-0 flex-1 items-center gap-0.5 rounded-md border border-card-border bg-sheet px-2 py-1 font-mono text-[12px] text-muted"
         >
           <FolderOpen size={13} className="mr-1 shrink-0 text-primary" />
-          <button type="button" onClick={() => setOpenSlug(null)} className={crumb} aria-current={current ? undefined : 'page'}>
+          <button type="button" onClick={() => setOpenSlug(null)} className={`${crumb} shrink-0 whitespace-nowrap`} aria-current={current ? undefined : 'page'}>
             ~/{t('os.projects.path').toLowerCase()}
           </button>
           {current && (

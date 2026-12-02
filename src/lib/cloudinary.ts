@@ -106,3 +106,17 @@ export function gifUrl(ref: string | undefined): string | undefined {
   if (!clean || clean.includes('..') || /[?#\\]/.test(clean)) return undefined
   return `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${clean.split('/').map(encodeURIComponent).join('/')}.gif`
 }
+
+/**
+ * An image exactly as uploaded (no resize, no re-compression): used by the zoom view of diagrams and API output,
+ * where small text has to stay sharp. Only requested when a visitor opens the full-size preview and zooms or enlarges.
+ */
+export function originalImageUrl(ref: string | undefined): string | undefined {
+  if (isPlaceholder(ref)) return undefined
+  const v = ref!.trim()
+  if (/^https?:\/\//i.test(v)) return v.startsWith('https://') ? v : undefined
+  if (!CLOUD_NAME) return undefined
+  const clean = v.replace(/^\/+/, '')
+  if (!clean || clean.includes('..') || /[?#\\]/.test(clean)) return undefined
+  return `https://res.cloudinary.com/${CLOUD_NAME}/image/upload/${clean.split('/').map(encodeURIComponent).join('/')}`
+}

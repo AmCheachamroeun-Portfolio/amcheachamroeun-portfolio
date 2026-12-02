@@ -10,7 +10,8 @@
  *    screenshots  /image/upload/f_auto,q_auto,c_limit,w_N/<id>   (original format kept, responsive widths)
  *    MP4          /video/upload/f_auto,q_auto/<id>               (resource type video)
  *    GIF          /image/upload/<id>.gif                         (untransformed; large GIFs are rejected when transformed)
- *  All 41 were checked against Cloudinary; results are in docs/CLOUDINARY_MEDIA.md.
+ *  All references were checked against Cloudinary; results are in docs/CLOUDINARY_MEDIA.md.
+ *  Backend projects list `diagrams` and grouped `groups` (API responses, test output) instead of desktop/mobile.
  *  The first value in each row is the original file name (a label, not loaded by the site).
  *  A reference that cannot be resolved is never rendered: that screenshot is left out and the video section stays hidden.
  *
@@ -18,13 +19,20 @@
  *  Captions and alt text come from content.projects.<slug>.media.<file name without extension> in the locale files.
  * ─────────────────────────────────────────────────────────────
  */
-import { gifUrl, mediaUrl, responsiveImage, type ResponsiveSrc } from '../lib/cloudinary'
+import { gifUrl, mediaUrl, originalImageUrl, responsiveImage, type ResponsiveSrc } from '../lib/cloudinary'
 
-/** [original file name, Cloudinary public ID or URL] */
-type Row = readonly [file: string, remote: string]
+/** [original file name, Cloudinary public ID or URL, pixel width?, pixel height?] — sizes enable the zoom view */
+type Row = readonly [file: string, remote: string, width?: number, height?: number]
+
+/** Gallery tabs of a backend project, in display order */
+export type MediaGroupId = 'admin' | 'teacher' | 'student' | 'parent' | 'api' | 'engineering'
 
 type Config = {
   dir: string
+  /** file-name prefix to strip when building caption keys (`<prefix>-admin-01-dashboard` → `admin-01-dashboard`) */
+  prefix?: string
+  diagrams?: readonly Row[]
+  groups?: readonly { id: MediaGroupId; rows: readonly Row[] }[]
   /** file names inside covers/ and demo/ (local, bundled) */
   coverDark?: string
   coverLight?: string
@@ -98,6 +106,78 @@ const configs: Record<string, Config> = {
       ['resumecraft-mobile-04-preview.png', 'resumecraft-mobile-04-preview'],
     ],
   },
+  'school-management-system': {
+    dir: 'school-management-system',
+    prefix: 'school-management-system',
+    coverLight: 'school-management-system-cover-light.webp', // no dark cover yet: the light one is used in both themes
+    poster: 'school-management-system-demo-poster.webp',
+    video: 'school-management-system-demo', // school-management-system-demo.mp4 (resource type: video)
+    desktop: [], // backend only: there is no user interface to capture
+    mobile: [],
+    diagrams: [
+      ['school-management-system-diagram-01-architecture.webp', 'school-management-system-diagram-01-architecture', 4888, 1486],
+      ['school-management-system-diagram-02-erd-overview.webp', 'school-management-system-diagram-02-erd-overview', 3310, 3235],
+      ['school-management-system-diagram-03-erd-full.webp', 'school-management-system-diagram-03-erd-full', 3100, 7687],
+      ['school-management-system-diagram-04-authentication.webp', 'school-management-system-diagram-04-authentication', 3601, 3284],
+      ['school-management-system-diagram-05-workflow-admission.webp', 'school-management-system-diagram-05-workflow-admission', 5144, 1272],
+      ['school-management-system-diagram-06-workflow-attendance.webp', 'school-management-system-diagram-06-workflow-attendance', 4131, 1360],
+      ['school-management-system-diagram-07-workflow-grading.webp', 'school-management-system-diagram-07-workflow-grading', 6560, 1302],
+      ['school-management-system-diagram-08-workflow-finance.webp', 'school-management-system-diagram-08-workflow-finance', 4560, 1360],
+    ],
+    /* API responses and test output rendered as images — not a user interface.
+     * Uploaded but deliberately NOT listed (see docs/school-management-system/CLOUDINARY_ASSETS.md):
+     * teacher-02-attendance-records, parent-03-invoices, engineering-01-test-results (to be re-captured)
+     * and student-03-report-card (shows only `null`).
+     * A TODO_CLOUDINARY_… row is a missing image: replace it with the public ID after uploading. */
+    groups: [
+      {
+        id: 'admin',
+        rows: [
+          ['school-management-system-admin-01-dashboard.webp', 'school-management-system-admin-01-dashboard', 1600, 735],
+          ['school-management-system-admin-02-admission-enrollment.webp', 'school-management-system-admin-02-admission-enrollment', 1600, 1293],
+          ['school-management-system-admin-03-grade-audit-trail.webp', 'school-management-system-admin-03-grade-audit-trail', 1600, 1262],
+          ['school-management-system-admin-04-invoice-scholarship-cancellation.webp', 'school-management-system-admin-04-invoice-scholarship-cancellation', 1600, 828],
+        ],
+      },
+      {
+        id: 'teacher',
+        rows: [
+          ['school-management-system-teacher-01-todays-lessons.webp', 'school-management-system-teacher-01-todays-lessons', 1600, 1324],
+          ['school-management-system-teacher-03-assignment-submissions.webp', 'school-management-system-teacher-03-assignment-submissions', 1600, 890],
+        ],
+      },
+      {
+        id: 'student',
+        rows: [
+          ['school-management-system-student-01-progress.webp', 'school-management-system-student-01-progress', 1600, 1355],
+          ['school-management-system-student-02-submission-feedback.webp', 'school-management-system-student-02-submission-feedback', 1600, 952],
+        ],
+      },
+      {
+        id: 'parent',
+        rows: [
+          ['school-management-system-parent-01-family-dashboard.webp', 'school-management-system-parent-01-family-dashboard', 1600, 549],
+          ['school-management-system-parent-02-child-attendance.webp', 'school-management-system-parent-02-child-attendance', 1600, 1107],
+        ],
+      },
+      {
+        id: 'api',
+        rows: [
+          ['school-management-system-api-01-swagger-overview.webp', 'TODO_CLOUDINARY_api-01-swagger-overview'], // not uploaded yet
+          ['school-management-system-api-02-authenticated-request.webp', 'school-management-system-api-02-authenticated-request', 1600, 642],
+          ['school-management-system-api-03-postman-workflow.webp', 'TODO_CLOUDINARY_api-03-postman-workflow'], // not uploaded yet
+        ],
+      },
+      {
+        id: 'engineering',
+        rows: [
+          ['school-management-system-engineering-02-jacoco-coverage.webp', 'school-management-system-engineering-02-jacoco-coverage', 1600, 990],
+          ['school-management-system-engineering-03-docker-containers.webp', 'TODO_CLOUDINARY_engineering-03-docker-containers'], // not uploaded yet
+          ['school-management-system-engineering-04-actuator-or-ci.webp', 'TODO_CLOUDINARY_engineering-04-actuator-or-ci'], // not uploaded yet
+        ],
+      },
+    ],
+  },
 }
 
 /* ── local files: Vite turns each into a hashed URL string (the image itself is only downloaded when shown) ── */
@@ -117,6 +197,8 @@ export type MediaShot = {
   caption: string
   /** Cloudinary delivery sources */
   remote: { thumb: ResponsiveSrc; full: ResponsiveSrc }
+  /** the untransformed upload and its size, for the zoom view (only when the size is configured) */
+  zoom?: { src: string; width: number; height: number }
 }
 
 export type ProjectMedia = {
@@ -125,28 +207,33 @@ export type ProjectMedia = {
   poster?: string
   desktop: MediaShot[]
   mobile: MediaShot[]
+  diagrams: MediaShot[]
+  groups: { id: MediaGroupId; items: MediaShot[] }[]
   video?: string
   gif?: string
 }
 
 const stem = (file: string) => file.replace(/\.[a-z]+$/i, '')
 /** `cashcompass-desktop-02-dashboard.webp` → `desktop-02-dashboard` (the key of its caption in the locale files) */
-const shotId = (file: string) => stem(file).replace(/^[a-z0-9]+-(?=(?:desktop|mobile)-)/, '')
+const shotId = (file: string, prefix?: string) =>
+  prefix && file.startsWith(`${prefix}-`) ? stem(file).slice(prefix.length + 1) : stem(file).replace(/^[a-z0-9]+-(?=(?:desktop|mobile)-)/, '')
 /** "desktop-02-dashboard" → "Dashboard" */
 const humanize = (id: string) => {
-  const w = id.replace(/^(?:desktop|mobile)-\d+-/, '').replace(/-/g, ' ')
+  const w = id.replace(/^[a-z]+-\d+-/, '').replace(/-/g, ' ')
   return w.charAt(0).toUpperCase() + w.slice(1)
 }
 
 /** Rows whose reference is still a placeholder (or invalid) are left out: nothing broken is ever shown. */
-function shots(rows: readonly Row[], portrait: boolean): MediaShot[] {
+function shots(rows: readonly Row[], portrait: boolean, prefix?: string): MediaShot[] {
   const thumbSizes = portrait ? '96px' : '112px'
   const fullSizes = portrait ? '(min-width: 768px) 320px, 90vw' : '(min-width: 1024px) 860px, 100vw'
-  return rows.flatMap(([file, ref]) => {
+  return rows.flatMap(([file, ref, width, height]) => {
     const thumb = responsiveImage(ref, thumbSizes, 480)
     const full = responsiveImage(ref, fullSizes, 960)
-    const id = shotId(file)
-    return thumb && full ? [{ id, caption: humanize(id), remote: { thumb: { src: thumb.src }, full } }] : []
+    const id = shotId(file, prefix)
+    if (!thumb || !full) return []
+    const original = width && height ? originalImageUrl(ref) : undefined
+    return [{ id, caption: humanize(id), remote: { thumb: { src: thumb.src }, full }, ...(original && { zoom: { src: original, width: width!, height: height! } }) }]
   })
 }
 
@@ -162,6 +249,8 @@ export function getProjectMedia(slug: string): ProjectMedia | undefined {
     poster: localUrl(c.dir, 'demo', c.poster),
     desktop: shots(c.desktop, false),
     mobile: shots(c.mobile, true),
+    diagrams: shots(c.diagrams ?? [], false, c.prefix),
+    groups: (c.groups ?? []).map((g) => ({ id: g.id, items: shots(g.rows, false, c.prefix) })).filter((g) => g.items.length),
     video: mediaUrl(c.video, 'video'),
     gif: gifUrl(c.gif),
   }

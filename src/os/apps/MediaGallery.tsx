@@ -38,8 +38,14 @@ export type GalleryItem = {
   isMock?: boolean
   local?: string
   remote?: { thumb: ResponsiveSrc; full: ResponsiveSrc }
+  /** the untransformed upload and its pixel size: adds Fit / 50% / 100% controls to the full-size preview */
+  zoom?: { src: string; width: number; height: number }
 }
-export type GallerySet = { id: string; label: string; portrait?: boolean; items: GalleryItem[] }
+/** `contain` shows the whole picture (diagrams, API output) instead of cropping it to the frame */
+export type GallerySet = { id: string; label: string; portrait?: boolean; contain?: boolean; items: GalleryItem[] }
+
+const ZOOM_LEVELS = [0.5, 1] as const
+type Zoom = 'fit' | (typeof ZOOM_LEVELS)[number]
 
 const mainSrc = (i: GalleryItem) => i.remote?.full.src ?? i.local ?? ''
 const mainFallback = (i: GalleryItem) => (i.remote ? i.local : undefined)
@@ -53,13 +59,18 @@ function ThumbImg({ item, className }: { item: GalleryItem; className: string })
   return <img src={src} alt="" aria-hidden="true" loading="lazy" decoding="async" onError={() => setStep((s) => s + 1)} className={className} />
 }
 
-/** Full-size preview. Esc closes, ←/→ move, Tab stays inside. */
-function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+/** Full-size preview. Esc closes, ←/→ move (when zoomed they scroll instead), Tab stays inside. */
+export function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
   const { t } = useTranslation()
   const box = useRef<HTMLDivElement>(null)
   const closeBtn = useRef<HTMLButtonElement>(null)
   const item = items[index]
   const step = useCallback((d: number) => onIndex((index + d + items.length) % items.length), [index, items.length, onIndex])
+  /* the zoom belongs to one picture: moving to another starts fitted again */
+  const [zoomed, setZoomed] = useState<{ id: string; level: Zoom }>({ id: item.id, level: 'fit' })
+  const level: Zoom = item.zoom && zoomed.id === item.id ? zoomed.level : 'fit'
+  const setLevel = (next: Zoom) => setZoomed({ id: item.id, level: next })
+  const pane = useRef<HTMLDivElement>(null)
 
   useEffect(() => closeBtn.current?.focus(), [])
 
@@ -67,10 +78,10 @@ function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; inde
     if (e.key === 'Escape') {
       e.stopPropagation()
       onClose()
-    } else if (e.key === 'ArrowLeft') step(-1)
-    else if (e.key === 'ArrowRight') step(1)
+    } else if (e.key === 'ArrowLeft' && level === 'fit') step(-1)
+    else if (e.key === 'ArrowRight' && level === 'fit') step(1)
     else if (e.key === 'Tab') {
-      const f = box.current?.querySelectorAll<HTMLElement>('button:not([disabled])')
+      const f = box.current?.querySelectorAll<HTMLElement>('button:not([disabled]), [tabindex="0"]')
       if (!f?.length) return
       const first = f[0]
       const last = f[f.length - 1]
@@ -84,7 +95,9 @@ function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; inde
     }
   }
 
-  const nav = 'absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-graphite/80 text-warm ring-1 ring-edge transition-colors hover:text-neon focus-visible:outline-2'
+  /* zoomable pictures carry small text: on phones the arrows sit at the bottom, and step aside while zoomed */
+  const phoneNav = !item.zoom ? '' : level === 'fit' ? 'max-sm:top-auto max-sm:bottom-6 max-sm:translate-y-0' : 'max-sm:hidden'
+  const nav = `absolute top-1/2 z-10 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-graphite/80 text-warm ring-1 ring-edge transition-colors hover:text-neon focus-visible:outline-2 ${phoneNav}`
   return createPortal(
     <div
       ref={box}
@@ -94,9 +107,24 @@ function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; inde
       onKeyDown={onKey}
       className="os-chrome fixed inset-0 z-[1000] flex flex-col bg-black/90 text-warm backdrop-blur-sm"
     >
-      <div className="flex items-center gap-3 px-4 py-3">
-        <p className="min-w-0 flex-1 truncate text-[13px]">{item.caption ?? item.alt}</p>
-        <span className="font-mono text-[11px] text-steel">{t('os.projects.study.shot', { n: index + 1, total: items.length })}</span>
+      <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+        <p className={`min-w-0 flex-1 truncate text-[13px] ${item.zoom ? 'max-sm:basis-full' : ''}`}>{item.caption ?? item.alt}</p>
+        {item.zoom && (
+          <div role="group" aria-label={t('os.projects.study.zoom')} className="flex rounded-full p-0.5 ring-1 ring-edge max-sm:mr-auto">
+            {(['fit', ...ZOOM_LEVELS] as const).map((z) => (
+              <button
+                key={z}
+                type="button"
+                aria-pressed={level === z}
+                onClick={() => setLevel(z)}
+                className={`rounded-full px-3 py-1 font-mono text-[11px] transition-colors ${level === z ? 'bg-neon text-graphite' : 'text-steel hover:text-neon'}`}
+              >
+                {z === 'fit' ? t('os.projects.study.zoomFit') : `${z * 100}%`}
+              </button>
+            ))}
+          </div>
+        )}
+        {items.length > 1 && <span className="font-mono text-[11px] text-steel">{t('os.projects.study.shot', { n: index + 1, total: items.length })}</span>}
         <button
           ref={closeBtn}
           type="button"
@@ -109,16 +137,41 @@ function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[]; inde
       </div>
       {/* a click on the dark area closes the preview */}
       <div className="relative min-h-0 flex-1 px-4 pb-4 sm:px-16" onClick={(e) => e.target === e.currentTarget && onClose()}>
-        <SmartImage
-          key={item.id}
-          src={mainSrc(item)}
-          srcSet={item.remote?.full.srcSet}
-          sizes="100vw"
-          fallback={mainFallback(item)}
-          alt={item.alt}
-          className="h-full w-full"
-          imgClassName="object-contain"
-        />
+        {item.zoom && level !== 'fit' ? (
+          <div
+            ref={pane}
+            key={`${item.id}-zoomed`}
+            tabIndex={0}
+            role="region"
+            aria-label={item.alt}
+            className="flex h-full w-full overflow-auto overscroll-contain rounded-md"
+          >
+            {/* at least as wide as the pane, otherwise the chosen share of the uploaded pixels */}
+            <img
+              src={item.zoom.src}
+              alt={item.alt}
+              decoding="async"
+              onLoad={() => pane.current?.focus({ preventScroll: true })}
+              onClick={() => setLevel('fit')}
+              onError={() => setLevel('fit')}
+              style={{ width: `max(100%, ${Math.round(item.zoom.width * level)}px)`, aspectRatio: `${item.zoom.width} / ${item.zoom.height}` }}
+              className="m-auto h-auto max-w-none shrink-0 cursor-zoom-out bg-white"
+            />
+          </div>
+        ) : (
+          <div className={`h-full w-full ${item.zoom ? 'cursor-zoom-in' : ''}`} onClick={item.zoom ? () => setLevel(ZOOM_LEVELS[0]) : undefined}>
+            <SmartImage
+              key={item.id}
+              src={mainSrc(item)}
+              srcSet={item.remote?.full.srcSet}
+              sizes="100vw"
+              fallback={mainFallback(item)}
+              alt={item.alt}
+              className="h-full w-full"
+              imgClassName="object-contain"
+            />
+          </div>
+        )}
         {items.length > 1 && (
           <>
             <button type="button" onClick={() => step(-1)} aria-label={t('os.projects.study.prevShot')} className={`${nav} left-2 sm:left-4`}>
@@ -157,8 +210,10 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
     if (e.key === 'ArrowLeft') step(-1)
     else if (e.key === 'ArrowRight') step(1)
   }
-  const nav =
-    'absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-graphite/80 text-warm ring-1 ring-edge transition-colors hover:text-neon'
+  /* pictures shown whole (API output) keep their middle clear on phones: arrows move to the bottom corners */
+  const nav = `absolute top-1/2 z-10 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-graphite/80 text-warm ring-1 ring-edge transition-colors hover:text-neon ${
+    set.contain ? 'max-sm:top-auto max-sm:bottom-1 max-sm:h-8 max-sm:w-8 max-sm:translate-y-0' : ''
+  }`
 
   if (!near)
     return (
@@ -170,7 +225,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
   return (
     <div onKeyDown={onKey}>
       {sets.length > 1 && (
-        <div role="group" aria-label={title} className="mb-3 inline-flex rounded-lg border border-card-border p-0.5">
+        <div role="group" aria-label={title} className="mb-3 inline-flex max-w-full flex-wrap rounded-lg border border-card-border p-0.5">
           {sets.map((s, n) => (
             <button
               key={s.id}
@@ -211,8 +266,8 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
                 fallback={mainFallback(cur)}
                 alt={cur.alt}
                 lazy
-                className={set.portrait ? 'aspect-[780/1688] overflow-hidden rounded-lg' : 'aspect-[16/10]'}
-                imgClassName={set.portrait ? 'object-contain' : 'object-cover'}
+                className={set.portrait ? 'aspect-[780/1688] overflow-hidden rounded-lg' : `aspect-[16/10] ${set.contain ? 'bg-[#f5f5f7]' : ''}`}
+                imgClassName={set.portrait || set.contain ? 'object-contain' : 'object-cover'}
               />
               <span className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-md bg-graphite/80 text-warm opacity-0 ring-1 ring-edge transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
                 <Maximize2 size={14} aria-hidden="true" />
@@ -234,7 +289,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
       </div>
 
       <div className="mt-2 flex items-baseline justify-between gap-3">
-        <p className="min-w-0 truncate text-[12.5px] text-muted">{cur.caption}</p>
+        <p className={`min-w-0 text-[12.5px] text-muted ${set.contain ? 'leading-5' : 'truncate'}`}>{cur.caption}</p>
         <span className="shrink-0 font-mono text-[11px] text-faint">{t('os.projects.study.shot', { n: i + 1, total: items.length })}</span>
       </div>
 

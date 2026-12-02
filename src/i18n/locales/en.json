@@ -9,7 +9,7 @@
       },
       "projects": {
         "title": "Projects",
-        "description": "Selected projects and case studies by Am Cheachamroeun — frontend and full-stack work built with React, Next.js and NestJS."
+        "description": "Selected projects and case studies by Am Cheachamroeun — frontend, full-stack and backend work with React, Next.js, NestJS and Spring Boot."
       },
       "skills": {
         "title": "Skills & Tech Stack",
@@ -410,6 +410,214 @@
           "mobile-03-editor": "Editor on a phone",
           "mobile-04-preview": "Preview on a phone"
         }
+      },
+      "school-management-system": {
+        "tagline": "Role-based Spring Boot REST API for school administration",
+        "card": "A comprehensive Spring Boot backend for managing academic operations, student enrollment, attendance, grading, school finance and communication across four distinct user roles.",
+        "summary": "Backend-only Spring Boot REST API for school administration: admissions, attendance, grading and finance, with four roles and ownership rules.",
+        "description": "A single-school backend built with Java 17 and Spring Boot 4.1. It is a REST API only, with no web or mobile client. Administrators, teachers, students and parents each see only what they are allowed to see, from admissions and timetables through attendance and grading to fees and payments. I built it as a learning project.",
+        "highlights": [
+          "283 API operations covering academics, attendance, grading, finance and messaging",
+          "Four roles with role checks and record-level ownership",
+          "Versioned PostgreSQL schema backed by automated tests and CI"
+        ],
+        "study": {
+          "challenges": [
+            "Correct history: dated timetable slots keep past attendance linked to the right lesson",
+            "Money: payment idempotency keys and reversals that keep the original record",
+            "Ownership: teachers, students and parents limited to their own records",
+            "A defect found in verification: requesting a PDF receipt as JSON returned 500; it now returns 406, covered by a test"
+          ]
+        },
+        "media": {
+          "diagram-01-architecture": "System architecture: a modular monolith and its infrastructure",
+          "diagram-02-erd-overview": "Simplified database design: 21 core tables",
+          "diagram-03-erd-full": "Detailed database design: all 59 tables",
+          "diagram-04-authentication": "Authentication and authorization sequence",
+          "diagram-05-workflow-admission": "Admission and enrollment workflow",
+          "diagram-06-workflow-attendance": "Attendance and absence excuse workflow",
+          "diagram-07-workflow-grading": "Assignment and official grading workflow",
+          "diagram-08-workflow-finance": "Finance and payment workflow",
+          "admin-01-dashboard": "API response: administrator dashboard with pending work and the outstanding balance",
+          "admin-02-admission-enrollment": "API response: an admission record after enrollment",
+          "admin-03-grade-audit-trail": "API response: grade audit trail from draft to published",
+          "admin-04-invoice-scholarship-cancellation": "API response: an invoice with a scholarship adjustment, then cancelled",
+          "teacher-01-todays-lessons": "API response: a teacher’s lessons for today",
+          "teacher-03-assignment-submissions": "API response: a graded assignment submission, teacher view",
+          "student-01-progress": "API response: student profile, attendance rate and recent grades",
+          "student-02-submission-feedback": "API response: a student’s own submission and the teacher’s feedback",
+          "parent-01-family-dashboard": "API response: parent dashboard with assignments due and the outstanding balance",
+          "parent-02-child-attendance": "API response: attendance summary of a linked child",
+          "api-02-authenticated-request": "Sign in, then an authenticated request (password and tokens masked)",
+          "engineering-02-jacoco-coverage": "JaCoCo coverage by feature package: 92.9% of lines"
+        },
+        "mediaAlt": {
+          "diagram-01-architecture": "Diagram of API clients, the Spring Boot request pipeline, controllers, services, persistence and infrastructure",
+          "diagram-02-erd-overview": "Entity relationship diagram of 21 core tables",
+          "diagram-03-erd-full": "Entity relationship diagram of all 59 tables and their columns",
+          "diagram-04-authentication": "Sequence diagram of sign-in, a protected request, token refresh, sign-out and password reset",
+          "diagram-05-workflow-admission": "Flow from application record and review to enrollment, classroom placement, accounts and subjects",
+          "diagram-06-workflow-attendance": "Flow of taking attendance, submitting and deciding an absence excuse, and correcting a wrong mark",
+          "diagram-07-workflow-grading": "Flow from publishing an assignment through submission and review to published, appealed and locked grades",
+          "diagram-08-workflow-finance": "Flow from invoice creation through adjustments, installments, payments and reversals to balances",
+          "admin-01-dashboard": "JSON response with counts of pending work and the outstanding balance",
+          "admin-02-admission-enrollment": "JSON response listing one admission with status ENROLLED",
+          "admin-03-grade-audit-trail": "JSON grade history from draft to submitted to published",
+          "admin-04-invoice-scholarship-cancellation": "JSON invoice with a minus 10 adjustment, nothing paid and status CANCELLED",
+          "teacher-01-todays-lessons": "JSON teacher dashboard with two scheduled lessons",
+          "teacher-03-assignment-submissions": "JSON submission with score and feedback as the teacher sees it",
+          "student-01-progress": "JSON profile of a demo student with attendance rate and recent grades",
+          "student-02-submission-feedback": "JSON submission with attempts, attachments and feedback as the student sees it",
+          "parent-01-family-dashboard": "JSON parent dashboard with assignments due and the outstanding balance",
+          "parent-02-child-attendance": "JSON attendance totals by subject for one child",
+          "api-02-authenticated-request": "Login response with masked password and tokens, followed by an authenticated request",
+          "engineering-02-jacoco-coverage": "Table of line coverage for each feature package"
+        },
+        "showcase": {
+          "overview": {
+            "purpose": "Run a school’s academic and financial operations through one API, while each person’s data stays private to the people allowed to see it.",
+            "problems": "School records follow rules that are easy to break: who may see or change them, which lesson a past attendance mark belongs to, when a grade may still be edited and whether a balance adds up.",
+            "scope": "Backend only, for a single school: admissions, academic setup, timetables, attendance, assignments, grading, finance, messaging and reports. There is no user interface.",
+            "approach": "A modular monolith organised by feature: thin controllers, business rules in services, DTOs at the edge, versioned migrations and tests against a real PostgreSQL database."
+          },
+          "statsNote": "Measured on 2 December 2026. The test and coverage figures come from a run that did not include the 3 Actuator tests.",
+          "roles": {
+            "admin": {
+              "title": "Administrator",
+              "items": [
+                "Academic setup: years, terms, classrooms, subjects and timetables",
+                "Admissions, enrollment and account management",
+                "Attendance policies, excuses and corrections",
+                "Grade approval, publishing and appeals",
+                "Invoices, scholarships, installments and payment reversals",
+                "Reports and year-end academic rollover"
+              ]
+            },
+            "teacher": {
+              "title": "Teacher",
+              "items": [
+                "Own timetable and class rosters",
+                "Attendance recording and correction requests",
+                "Assignments and submission review",
+                "Gradebook and grade submission",
+                "Messaging with parents"
+              ]
+            },
+            "student": {
+              "title": "Student",
+              "items": [
+                "Personal dashboard and self-enrollment",
+                "Assignments and submissions",
+                "Own attendance and published grades",
+                "Grade appeals",
+                "GPA, transcript and report card",
+                "Invoices and receipts"
+              ]
+            },
+            "parent": {
+              "title": "Parent",
+              "items": [
+                "Access to linked children only",
+                "Attendance and academic progress",
+                "Absence excuses",
+                "Report cards",
+                "Invoices and receipts",
+                "Messaging with teachers"
+              ]
+            }
+          },
+          "workflows": {
+            "admission": {
+              "title": "Admission and enrollment",
+              "text": "An administrator records and reviews an application, enrolls the accepted applicant, places them in a classroom and creates the student and parent accounts. Subjects are then added by an administrator or by the student while registration is open."
+            },
+            "attendance": {
+              "title": "Attendance and absence excuses",
+              "text": "Teachers record attendance and every change is kept in history. A parent can submit an excuse for a linked child, the homeroom teacher or an administrator decides it, and wrong marks go through a correction request."
+            },
+            "grading": {
+              "title": "Assignments and official grading",
+              "text": "Students submit work, teachers review it and send marks to the gradebook as drafts. Teachers submit grades, an administrator publishes and locks them, and a student can appeal a published grade."
+            },
+            "finance": {
+              "title": "Finance, scholarships and payments",
+              "text": "Invoices come from fee structures or are created by hand. Scholarships and discounts are recorded as adjustments, balances can be split into installments, and a payment mistake is reversed without erasing the original entry."
+            }
+          },
+          "architecture": {
+            "text": "One Spring Boot application split into feature packages. API clients call the REST layer over HTTP; services hold the business rules and use PostgreSQL, Redis and an upload directory.",
+            "points": [
+              {
+                "title": "REST API layer",
+                "text": "Controllers with validated request DTOs, one central error handler and OpenAPI documentation."
+              },
+              {
+                "title": "Authentication",
+                "text": "A JWT filter and sign-in throttling run before any request reaches a controller."
+              },
+              {
+                "title": "Business modules",
+                "text": "One package per feature, with scheduled jobs for invoices, overdue status, reminders and cleanup."
+              },
+              {
+                "title": "Data and infrastructure",
+                "text": "PostgreSQL with Flyway migrations, Redis for tokens and throttling, Docker Compose for local services."
+              }
+            ]
+          },
+          "database": {
+            "text": "The schema has 59 tables, changed only through 63 Flyway migrations. Start with the 21 core tables, then open the detailed diagram for every table. Enlarge either one and zoom to read it."
+          },
+          "security": {
+            "text": "Every request is authenticated, checked against the user’s role and then against ownership of the record.",
+            "items": [
+              {
+                "title": "JWT access and refresh tokens",
+                "text": "Access tokens last 15 minutes. Refresh tokens work once, are stored hashed in Redis and can be revoked."
+              },
+              {
+                "title": "Roles and record ownership",
+                "text": "Role checks on service methods, then record-level checks so teachers, students and parents reach only their own records."
+              },
+              {
+                "title": "Session management",
+                "text": "Users can list and end their sessions; administrators can end another account’s sessions."
+              },
+              {
+                "title": "Password recovery",
+                "text": "Reset links expire after 15 minutes, and a recovery request gets the same answer whether or not the account exists."
+              },
+              {
+                "title": "Account suspension",
+                "text": "Administrators can suspend and reactivate accounts. Repeated failed sign-ins are throttled."
+              },
+              {
+                "title": "Audit log",
+                "text": "Changes and bulk downloads are recorded with who asked and how it ended, without request bodies."
+              }
+            ]
+          },
+          "apiNote": "This project has no user interface. These images are real API responses and a coverage report, rendered as pictures from a demo database.",
+          "testing": {
+            "verified": [
+              "550 automated tests passed with no failures in a measured run on 2 December 2026, including unit tests with Mockito and integration tests against PostgreSQL with Testcontainers.",
+              "JaCoCo measured 92.9% line coverage in the same run.",
+              "GitHub Actions passed on main (commit cc5a855): full Maven verify, a check of the packaged jar, a Docker build and start, and the readiness health check."
+            ],
+            "practices": [
+              "Schema changes go through Flyway migrations",
+              "Docker Compose runs the local services",
+              "Spring Boot Actuator exposes health and readiness",
+              "GitHub Actions builds and tests pushes and pull requests"
+            ],
+            "pending": [
+              "A dependency vulnerability scan has not been run",
+              "Year-end rollover is covered by automated tests, not by a run on a demo database",
+              "There is no public deployment, so nothing is verified in production"
+            ]
+          },
+          "source": "The full backend, its migrations, tests and Postman collection are on GitHub. There is no live demo."
+        }
       }
     },
     "services": {
@@ -718,6 +926,7 @@
         "frontend": "Frontend",
         "fullstack": "Full-stack",
         "backend": "Backend & API",
+        "restapi": "Backend Engineering / REST API",
         "cms": "Headless CMS"
       },
       "study": {
@@ -783,7 +992,43 @@
         "videoError": "The video couldn’t be loaded.",
         "playPreview": "Play animated preview",
         "prevShot": "Previous screenshot",
-        "nextShot": "Next screenshot"
+        "nextShot": "Next screenshot",
+        "statistics": "Project statistics",
+        "roles": "Core functionality by role",
+        "workflows": "Business workflows",
+        "systemArchitecture": "System architecture",
+        "database": "Database design",
+        "security": "Authentication & security",
+        "apiGallery": "API gallery",
+        "testing": "Testing & engineering quality",
+        "sourceCode": "Source code",
+        "purpose": "Purpose",
+        "problems": "Problems solved",
+        "scope": "Scope",
+        "approach": "Technical approach",
+        "verified": "Verified",
+        "practices": "Engineering practices",
+        "pending": "Not yet verified",
+        "enlarge": "Enlarge",
+        "swipeHint": "Scroll inside the diagram, or enlarge it to read the details.",
+        "zoom": "Zoom",
+        "zoomFit": "Fit",
+        "stats": {
+          "operations": "API operations",
+          "tables": "Database tables",
+          "migrations": "Flyway migrations",
+          "tests": "Automated tests passed",
+          "coverage": "Line coverage (JaCoCo)",
+          "roles": "User roles"
+        },
+        "groups": {
+          "admin": "Admin",
+          "teacher": "Teacher",
+          "student": "Student",
+          "parent": "Parent",
+          "api": "API",
+          "engineering": "Engineering & testing"
+        }
       }
     },
     "skills": {

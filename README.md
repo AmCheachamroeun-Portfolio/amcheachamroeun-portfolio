@@ -54,6 +54,8 @@ The CV is a normal file in the repository: `public/documents/am-cheachamroeun-cv
 
 Each project lives in `src/data/portfolio.ts` (`liveUrl`, `repoUrl`, tech list), its text in `content.projects.<slug>` in the three locale files, and its media in `src/data/projectMedia.ts`. **Live Demo** (primary) shows only for a valid public https `liveUrl` — never a Vercel dashboard link — and **Source Code** (secondary) for `repoUrl` (`src/os/apps/ProjectActions.tsx`, `src/lib/url.ts`). Both open in a new tab with `rel="noopener noreferrer"`.
 
+A **backend project** (no user interface) uses the same card and case-study page with extra sections: statistics, features by role, workflow, architecture and database diagrams (with a zoomable preview), security, a grouped gallery of API responses, and testing. Give it `category: 'restapi'`, add its figures and diagram IDs to `src/data/showcases.ts` (that entry is what switches the layout; code in `src/os/apps/BackendShowcase.tsx`), list its `diagrams` and `groups` in `src/data/projectMedia.ts`, and put its text in `content.projects.<slug>.showcase`. School Management System is the example.
+
 ## Voice narration
 The About Me app has a play button that reads your bio aloud in the current language (never autoplays). It uses the browser's native voice when one exists, then `public/audio/about-<en|km|zh-CN>.mp3` if you add one, then an online text-to-speech fallback (this is what Khmer uses on most browsers). To make the three MP3s for free with Edge TTS: `pip install edge-tts`, then `python3 scripts/generate-narration.py` (it reads your bio from the translation files; re-run after editing it). Logic: `src/lib/narration.ts`, UI: `src/os/apps/NarrationPlayer.tsx`.
 

@@ -1,13 +1,13 @@
 # Portfolio Handover: School Management System
 
-For another AI session adding this project to the portfolio site. Do not modify the backend repo. Do not invent a live URL (none exists). Backend only.
+For anyone (or another AI session) maintaining this project on the portfolio site. It is integrated; see "Integration status" below. Do not modify the backend repo. Do not invent a live URL (none exists). Backend only.
 
 ## Where things are
 
 | What | Location |
 |---|---|
 | Cover and video poster (stay local) | `src/assets/projects/school-management-system/covers/`, `src/assets/projects/school-management-system/demo/` |
-| Diagrams, screenshots, video (to be uploaded) | `src/assets/projects/school-management-system/diagrams/`, `screenshots/`, `demo/` |
+| Diagrams, screenshots, video | Cloudinary (see `CLOUDINARY_ASSETS.md`) |
 | Public project summary | `src/assets/projects/school-management-system/PORTFOLIO.md` |
 | Internal documents | `docs/school-management-system/` |
 | Editable diagram sources | `docs/school-management-system/diagram-sources/` |
@@ -57,7 +57,7 @@ For another AI session adding this project to the portfolio site. Do not modify 
 - `screenshots/api/school-management-system-api-02-authenticated-request.webp` (ready)
 - `screenshots/engineering/school-management-system-engineering-01-test-results.webp` (hold)
 - `screenshots/engineering/school-management-system-engineering-02-jacoco-coverage.webp` (ready)
-- `demo/school-management-system-demo.mp4` (your decision)
+- `demo/school-management-system-demo.mp4` (shown; re-record, see `MANUAL_TASKS.md` task 15)
 - `covers/school-management-system-cover-light.webp` (local)
 - `demo/school-management-system-demo-poster.webp` (local)
 
@@ -77,23 +77,16 @@ For another AI session adding this project to the portfolio site. Do not modify 
 4. Image 15 is composed from surefire reports. Its `./mvnw test` title and `BUILD SUCCESS` line are fixed text in `eng.py`, and the verification report says only a reduced offline build ran. The 550 tests include Mockito unit tests, so "integration test results" is too narrow.
 5. Diagrams were checked visually, not audited line by line against the code.
 
-## Recommended page structure
+## Integration status (2 December 2026)
 
-1. Hero: title, card text, cover, GitHub link, "Backend API" badge
-2. Overview: description and objectives
-3. Key numbers
-4. Features by role (four columns)
-5. Architecture: diagram 01
-6. Database: diagram 02, link to diagram 03
-7. Security: diagram 04
-8. Workflows: diagrams 05 to 08 (tabs)
-9. API and verification: ready response images and coverage
-10. Challenges, stack, demo video, links
+| Part | File |
+|---|---|
+| Project entry (`restapi` category, GitHub link, no live URL) | `src/data/portfolio.ts` |
+| Statistics and diagram IDs | `src/data/showcases.ts` |
+| Cloudinary public IDs, gallery groups, placeholders for missing images | `src/data/projectMedia.ts` |
+| Backend case-study sections | `src/os/apps/BackendShowcase.tsx`, ordered in `src/os/apps/CaseStudy.tsx` |
+| Zoomable preview | `src/os/apps/MediaGallery.tsx` |
+| Text, captions and alt text (EN, KM, ZH) | `src/i18n/locales/*.json`, `content.projects.school-management-system` |
+| Technology logos | `src/lib/tech.ts` (Testcontainers and JaCoCo use the neutral icon) |
 
-## Integration notes (not done yet)
-
-- `src/data/projectMedia.ts` knows only `desktop` and `mobile` lists. Add these images as ordered `desktop` rows, or agree on a grouped gallery first.
-- Its `shotId` pattern strips only a hyphen-free prefix before `desktop` or `mobile`. For these names the caption key would be the whole file stem unless the pattern is extended.
-- The config would use `dir: 'school-management-system'`, `coverLight: 'school-management-system-cover-light.webp'`, `poster: 'school-management-system-demo-poster.webp'`, `video: 'school-management-system-demo'`. The slug must match the new entry in `portfolio.ts`.
-- `docs/CLOUDINARY_MEDIA.md` asks for a hyphen-free prefix; this project uses `school-management-system-` by request.
-- Diagrams are very wide. Use a zoomable or scrollable view; the site's 1600 px delivery makes small text hard to read.
+The page says "550 automated tests passed" and "92.9% line coverage" with their date, and that GitHub Actions passed on `main` at `cc5a855` (public Actions page, run CI #14). It does not publish the "85 of 85" figure. Update these when the backend changes.

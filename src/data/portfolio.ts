@@ -360,7 +360,7 @@ export type Project = {
   image?: string // screenshot or logo in /public
   imageFit?: 'cover' | 'contain'
   /** Optional: overrides the category shown on the card (otherwise it is worked out from `tech`) */
-  category?: 'frontend' | 'fullstack' | 'backend' | 'cms'
+  category?: 'frontend' | 'fullstack' | 'backend' | 'restapi' | 'cms'
   /** Optional: extra screenshots for the case-study gallery, e.g. ['/projects/shop-1.webp'] (mock visuals are used until set) */
   gallery?: string[]
 }
@@ -386,6 +386,17 @@ export const projects: Project[] = [
     category: 'fullstack',
     repoUrl: 'https://github.com/AmCheachamroeun-Portfolio/resume-craft',
     liveUrl: 'https://resume-builder-eight-amber-93.vercel.app', // public Vercel deployment (listed on the GitHub repo); leave '' to hide the Live Demo button
+  },
+  {
+    // backend only: no web or mobile client and no public deployment, so there is deliberately no liveUrl.
+    // Its extra case-study sections are described in data/showcases.ts.
+    name: 'School Management System',
+    slug: 'school-management-system',
+    // the card shows the first four
+    tech: ['Java', 'Spring Boot', 'Spring Security', 'PostgreSQL', 'Redis', 'Flyway', 'Docker', 'Maven', 'Swagger/OpenAPI', 'Postman', 'JUnit', 'Testcontainers', 'JaCoCo', 'GitHub Actions'],
+    accent: '#6db33f',
+    category: 'restapi',
+    repoUrl: 'https://github.com/Am-CheaChamroeun/School-Management-System-Spring',
   },
 ]
 

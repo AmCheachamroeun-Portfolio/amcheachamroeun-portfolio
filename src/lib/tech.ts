@@ -10,6 +10,14 @@ import {
   siVitest,
   siVuetify,
   siAngular,
+  siApachemaven,
+  siFlyway,
+  siGithubactions,
+  siJunit5,
+  siOpenjdk,
+  siRedis,
+  siSpringsecurity,
+  siSwagger,
   siDocker,
   siExpress,
   siFirebase,
@@ -86,6 +94,14 @@ export const techIcons = {
   echarts: siApacheecharts,
   zod: siZod,
   gemini: siGooglegemini,
+  java: siOpenjdk, // simple-icons carries OpenJDK rather than the Java trademark
+  springsecurity: siSpringsecurity,
+  redis: siRedis,
+  flyway: siFlyway,
+  maven: siApachemaven,
+  swagger: siSwagger,
+  junit: siJunit5,
+  githubactions: siGithubactions,
 } satisfies Record<string, SimpleIcon>
 
 export type TechKey = keyof typeof techIcons
@@ -117,6 +133,12 @@ const techAliases: Record<string, TechKey> = {
   'apache echarts': 'echarts',
   'gemini api': 'gemini',
   'google gemini': 'gemini',
+  'spring security': 'springsecurity',
+  'swagger/openapi': 'swagger',
+  openapi: 'swagger',
+  'junit 5': 'junit',
+  'apache maven': 'maven',
+  'github actions': 'githubactions',
 }
 
 /** "Tailwind CSS", "tailwind", "TailwindCSS" … → 'tailwind'. Undefined when there is no official icon (use the fallback). */
