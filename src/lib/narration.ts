@@ -37,6 +37,8 @@ export type Narrator = {
   setRate: (rate: Rate) => void
   /** current position in seconds, for smooth drawing (recorded audio only) */
   position: () => number
+  /** recorded audio only: true while the visitor is still waiting to hear it, even if it has just failed */
+  wanted: () => boolean
   destroy: () => void
 }
 
@@ -153,6 +155,7 @@ export function paragraphAt(starts: number[], time: number) {
 }
 
 const base = () => `${import.meta.env.BASE_URL}audio/`
+const LOOKUP_TIMEOUT = 8_000
 const recordings = new Map<string, Recording | null>()
 
 /** Is there a recording for this language? Only definite answers are cached, so a network hiccup can be retried. */
@@ -161,7 +164,7 @@ export async function findRecording(lang: string, paragraphs: number): Promise<R
   if (known !== undefined) return known
   const url = `${base()}about-${lang}.mp3`
   try {
-    const head = await fetch(url, { method: 'HEAD' })
+    const head = await fetch(url, { method: 'HEAD', signal: AbortSignal.timeout(LOOKUP_TIMEOUT) })
     // dev servers answer 200 + the app's HTML for a missing file, so check the type
     if (!head.ok || !(head.headers.get('content-type') ?? '').startsWith('audio')) {
       if (head.status < 500) recordings.set(lang, null)
@@ -170,7 +173,7 @@ export async function findRecording(lang: string, paragraphs: number): Promise<R
   } catch {
     return null
   }
-  const manifest = await fetch(`${base()}narration.json`)
+  const manifest = await fetch(`${base()}narration.json`, { signal: AbortSignal.timeout(LOOKUP_TIMEOUT) })
     .then((r) => (r.ok ? (r.json() as Promise<Record<string, unknown>>) : null))
     .catch(() => null)
   const { version, ...about } = readManifestEntry(manifest?.[lang], paragraphs)
@@ -221,6 +224,9 @@ function channel(onState: (s: NarrationState) => void, first: NarrationState) {
   }
 }
 
+/** how long a recording may keep the visitor waiting without any new data before it counts as failed */
+const STALL_TIMEOUT = 12_000
+
 export function createRecordedNarrator(recording: Recording, onState: (s: NarrationState) => void, rate: Rate): Narrator {
   const audio = new Audio()
   audio.preload = 'metadata'
@@ -229,40 +235,68 @@ export function createRecordedNarrator(recording: Recording, onState: (s: Narrat
   const ch = channel(onState, initialState)
   const reading = (t: number) => (recording.starts ? paragraphAt(recording.starts, t) : null)
   const busy = () => ch.get().status === 'playing' || ch.get().status === 'loading'
+  let wanted = false
+  let stall: ReturnType<typeof setTimeout> | undefined
+  const failed = () => ch.emit({ status: 'error', paragraph: null })
+  /** (re)start the patience timer; a request that hangs never raises an error of its own */
+  const watch = () => {
+    clearTimeout(stall)
+    stall = setTimeout(() => {
+      if (ch.get().status !== 'loading') return
+      failed()
+      audio.pause()
+    }, STALL_TIMEOUT)
+  }
 
   const onDuration = () => Number.isFinite(audio.duration) && audio.duration > 0 && ch.emit({ duration: audio.duration })
   audio.onloadedmetadata = onDuration
   audio.ondurationchange = onDuration
   audio.onplaying = () => ch.emit({ status: 'playing', time: audio.currentTime, paragraph: reading(audio.currentTime) })
-  audio.onwaiting = () => ch.get().status === 'playing' && ch.emit({ status: 'loading' })
+  audio.onwaiting = () => {
+    if (ch.get().status !== 'playing') return
+    ch.emit({ status: 'loading' })
+    watch()
+  }
+  audio.onprogress = () => ch.get().status === 'loading' && watch() // slow, but still arriving
   // also covers pauses the page did not ask for (headphones removed, media keys, a phone call)
   audio.onpause = () => {
-    if (busy() && !audio.ended) ch.emit({ status: 'paused', time: audio.currentTime })
+    // the event arrives late: after a restart the audio is already playing again
+    if (!audio.paused || audio.ended || !busy()) return
+    wanted = false
+    ch.emit({ status: 'paused', time: audio.currentTime })
   }
   audio.ontimeupdate = () => {
     if (busy() || ch.get().status === 'paused') ch.emit({ time: audio.currentTime, paragraph: reading(audio.currentTime) })
   }
-  audio.onended = () => ch.emit({ status: 'ended', time: audio.duration || audio.currentTime, paragraph: null })
-  audio.onerror = () => ch.emit({ status: 'error', paragraph: null })
+  audio.onended = () => {
+    wanted = false
+    ch.emit({ status: 'ended', time: audio.duration || audio.currentTime, paragraph: null })
+  }
+  audio.onerror = failed
   audio.src = recording.url
 
   const play = () => {
     ch.claim()
     if (ch.get().status === 'error') audio.load()
     if (ch.get().status === 'ended') audio.currentTime = 0
+    wanted = true
     ch.emit({ status: 'loading' })
+    watch()
     audio.play().catch((e: Error) => {
       if (e.name === 'AbortError') return // paused or replaced before it could start
-      // NotAllowedError: the browser wants a fresh tap
-      ch.emit({ status: e.name === 'NotAllowedError' ? 'paused' : 'error' })
+      if (e.name !== 'NotAllowedError') return failed()
+      wanted = false // the browser wants a fresh tap
+      ch.emit({ status: 'paused' })
     })
   }
   const pause = () => {
     if (!busy()) return
+    wanted = false
     ch.emit({ status: 'paused', time: audio.currentTime })
     audio.pause()
   }
   const stop = () => {
+    wanted = false
     ch.emit({ status: 'idle', time: 0, paragraph: null })
     audio.pause()
     if (audio.readyState > 0) audio.currentTime = 0
@@ -288,8 +322,10 @@ export function createRecordedNarrator(recording: Recording, onState: (s: Narrat
       audio.playbackRate = r
     },
     position: () => audio.currentTime,
+    wanted: () => wanted,
     destroy() {
-      audio.onloadedmetadata = audio.ondurationchange = audio.onplaying = audio.onwaiting = audio.onpause = audio.ontimeupdate = audio.onended = audio.onerror = null
+      clearTimeout(stall)
+      audio.onloadedmetadata = audio.ondurationchange = audio.onplaying = audio.onwaiting = audio.onprogress = audio.onpause = audio.ontimeupdate = audio.onended = audio.onerror = null
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
@@ -432,6 +468,7 @@ export function createSpeechNarrator(segments: Segment[], paragraphs: number, vo
       speak()
     },
     position: () => 0,
+    wanted: () => false,
     destroy() {
       window.removeEventListener('pagehide', onLeave)
       if (active === narrator || ch.get().status !== 'idle') hush()
@@ -459,11 +496,33 @@ const rms = (data: Float32Array, from: number, to: number) => {
   return b > a ? Math.sqrt(sum / (b - a)) : 0
 }
 
+/** Loudness (0–1) of every `window`-sample slice, loudest slice = 1. */
+function loudness(data: Float32Array, window: number) {
+  const slices = Array.from({ length: Math.max(1, Math.ceil(data.length / window)) }, (_, i) => rms(data, i * window, (i + 1) * window))
+  const max = slices.reduce((m, v) => Math.max(m, v), 1e-6)
+  return Float32Array.from(slices, (v) => v / max)
+}
+
 export function computePeaks(data: Float32Array, bars: number) {
   const step = data.length / bars
   const raw = Array.from({ length: bars }, (_, i) => rms(data, i * step, (i + 1) * step))
   const max = Math.max(...raw, 1e-6)
   return raw.map((v) => Math.max(0.08, v / max))
+}
+
+const SLICE = 0.05 // seconds
+
+/** Only small summaries are kept: the decoded samples (megabytes) can be freed once this returns. */
+export function waveformOf(data: Float32Array, sampleRate: number, bars: number): Waveform {
+  const curve = loudness(data, Math.round(sampleRate * SLICE))
+  return {
+    peaks: computePeaks(data, bars),
+    level(seconds) {
+      const at = Math.min(curve.length - 1, Math.max(0, seconds / SLICE - 0.5))
+      const i = Math.floor(at)
+      return curve[i] + ((curve[i + 1] ?? curve[i]) - curve[i]) * (at - i)
+    },
+  }
 }
 
 const waveforms = new Map<string, Promise<Waveform | null>>()
@@ -477,11 +536,7 @@ export function loadWaveform(url: string, bars = 44) {
       if (!res.ok) return null
       const audio = await new OfflineAudioContext(1, 1, 22_050).decodeAudioData(await res.arrayBuffer())
       const data = audio.getChannelData(0)
-      const peaks = computePeaks(data, bars)
-      const window_ = audio.sampleRate * 0.05
-      let loudest = 1e-6
-      for (let i = 0; i < data.length; i += window_) loudest = Math.max(loudest, rms(data, i, i + window_))
-      return { peaks, level: (t) => Math.min(1, rms(data, t * audio.sampleRate - window_ / 2, t * audio.sampleRate + window_ / 2) / loudest) }
+      return waveformOf(data, audio.sampleRate, bars)
     })().catch(() => null)
     waveforms.set(url, w)
     void w.then((result) => result || waveforms.delete(url))

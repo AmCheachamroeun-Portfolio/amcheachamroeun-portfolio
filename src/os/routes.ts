@@ -6,6 +6,9 @@ import type { AppId } from './registry'
  */
 export const APP_IDS: AppId[] = ['about', 'projects', 'skills', 'education', 'experience', 'services', 'monitor', 'terminal', 'contact', 'settings']
 
+/** Interactive tools with nothing to read: kept out of search results (prerender and in-app navigation both use this) */
+export const NOINDEX_APPS: readonly AppId[] = ['terminal', 'settings']
+
 /** Phone home screen (the icon grid) — has its own address so Back/Forward work there too */
 export const HOME_PATH = '/home'
 

@@ -213,3 +213,46 @@ test.describe('polish pass', () => {
     await expect(page).toHaveURL(/\/experience$/)
   })
 })
+
+test.describe('search engine tags after JavaScript has run', () => {
+  const site = 'https://amcheachamroeun.vercel.app'
+  const robots = (page: Page) => page.locator('meta[name="robots"]')
+  const canonical = (page: Page) => page.locator('link[rel="canonical"]')
+
+  test('indexable pages keep their title and point at the production address', async ({ page }) => {
+    await open(page, '/projects/cashcompass')
+    await expect(page).toHaveTitle('CashCompass — Projects | Am Cheachamroeun')
+    await expect(robots(page)).toHaveAttribute('content', 'index, follow')
+    await expect(canonical(page)).toHaveAttribute('href', `${site}/projects/cashcompass`)
+    await expect(page.locator('h1')).toHaveCount(1)
+    await open(page, '/about')
+    await expect(canonical(page)).toHaveAttribute('href', `${site}/`)
+    await expect(page.getByText('Chamroeun · Roeun').first()).toBeVisible()
+  })
+
+  test('tool pages and the phone home screen stay out of search', async ({ page }) => {
+    for (const path of ['/settings', '/terminal']) {
+      await open(page, path)
+      await expect(robots(page)).toHaveAttribute('content', 'noindex')
+      await expect(canonical(page)).toHaveCount(0)
+    }
+    await page.setViewportSize({ width: 390, height: 800 })
+    await page.goto('/home')
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 20_000 })
+    await expect(robots(page)).toHaveAttribute('content', 'noindex')
+    await page.goto('/')
+    await expect(page.getByRole('heading', { level: 1, name: 'Am Cheachamroeun' })).toBeVisible({ timeout: 20_000 })
+    await expect(robots(page)).toHaveAttribute('content', 'index, follow')
+  })
+
+  test.describe('without JavaScript', () => {
+    test.use({ javaScriptEnabled: false })
+    test('the page is readable, not hidden', async ({ page }) => {
+      await page.goto('/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      const box = await page.locator('#prerender').boundingBox()
+      expect(box!.width).toBeGreaterThan(300)
+      expect(box!.height).toBeGreaterThan(300)
+    })
+  })
+})

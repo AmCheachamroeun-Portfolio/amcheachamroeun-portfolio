@@ -4,10 +4,11 @@
  * still [PLACEHOLDERS] are left out, so crawlers only ever see real information.
  */
 import en from '../i18n/locales/en.json'
-import { fullName, profile, services, siteUrl, skillGroups, socials } from '../data/portfolio'
+import { fullName, profile, services, shortNames, siteUrl, skillGroups, socials } from '../data/portfolio'
 import { visibleProjects, visibleExperience, visibleEducation } from '../data/visible'
 import { isPlaceholder } from '../lib/placeholder'
 import { publicLiveUrl } from '../lib/url'
+import { NOINDEX_APPS } from '../os/routes'
 
 type Dict = Record<string, any> // eslint-disable-line @typescript-eslint/no-explicit-any
 const c = en.content as Dict
@@ -26,6 +27,7 @@ const nav = `<nav aria-label="Primary"><ul>${[
   ['/education', 'Education'],
   ['/experience', 'Experience'],
   ['/services', 'Specializations'],
+  ['/monitor', 'System Monitor'],
   ['/contact', 'Contact'],
 ]
   .map(([h, l]) => `<li><a href="${h}">${l}</a></li>`)
@@ -40,7 +42,8 @@ const links = [
   ['Telegram', socials.telegram.url],
 ]
 
-export function buildPages(site: string = siteUrl, image: string | null = null): PageDef[] {
+/** `image` is the social card; `photo` is a picture of the person (the one About shows). Both are absolute URLs. */
+export function buildPages(site: string = siteUrl, image: string | null = null, photo: string | null = null): PageDef[] {
   const out: PageDef[] = []
   const meta = (k: string) => ({ title: `${pages[k].title} | ${fullName}`, description: pages[k].description as string })
 
@@ -48,10 +51,12 @@ export function buildPages(site: string = siteUrl, image: string | null = null):
     path: '/',
     title: en.meta.title,
     description: en.meta.description,
-    ld: jsonLd(site, image),
+    ld: jsonLd(site, image, photo),
     body: shell(
       `${profile.name} — ${c.profile.role}`,
-      `<p>${esc(c.profile.tagline)}</p>` +
+      (photo ? `<img src="${esc(new URL(photo).pathname)}" alt="${esc(fullName)}" width="800" height="800" />` : '') + // same file, whichever hostname serves the page
+        `<p>${esc(en.os.about.aka)}: ${esc(shortNames())}</p>` +
+        `<p>${esc(c.profile.tagline)}</p>` +
         (c.about.paragraphs as string[]).filter(real).map((p) => `<p>${esc(p)}</p>`).join('') +
         `<p>${esc(c.profile.location)}</p>` +
         li(links.map(([l, u]) => `<a href="${esc(u)}" rel="noopener">${l}</a>`)),
@@ -147,13 +152,13 @@ export function buildPages(site: string = siteUrl, image: string | null = null):
   })
   out.push({ path: '/monitor', ...meta('monitor'), body: shell(pages.monitor.title, `<p>${esc(pages.monitor.description)}</p>`) })
   // interactive tools with no readable content of their own: kept out of search results and the sitemap
-  out.push({ path: '/terminal', ...meta('terminal'), noindex: true, body: shell(pages.terminal.title, `<p>${esc(pages.terminal.description)}</p>`) })
+  out.push({ path: '/terminal', ...meta('terminal'), noindex: NOINDEX_APPS.includes('terminal'), body: shell(pages.terminal.title, `<p>${esc(pages.terminal.description)}</p>`) })
   out.push({
     path: '/contact',
     ...meta('contact'),
     body: shell(pages.contact.title, `<p>${esc(c.profile.availability)}</p>` + li([`<a href="mailto:${esc(socials.email)}">${esc(socials.email)}</a>`, ...links.map(([l, u]) => `<a href="${esc(u)}" rel="noopener">${l}</a>`)])),
   })
-  out.push({ path: '/settings', ...meta('settings'), noindex: true, body: shell(pages.settings.title, `<p>${esc(pages.settings.description)}</p>`) })
+  out.push({ path: '/settings', ...meta('settings'), noindex: NOINDEX_APPS.includes('settings'), body: shell(pages.settings.title, `<p>${esc(pages.settings.description)}</p>`) })
   // the phone home screen shares the About content; it is not listed in the sitemap
   out.push({ path: '/home', title: out[0].title, description: out[0].description, body: out[0].body, noindex: true })
   out.push({
@@ -166,36 +171,44 @@ export function buildPages(site: string = siteUrl, image: string | null = null):
   return out
 }
 
-const person = (site: string, image: string | null) => ({
+const person = (site: string, photo: string | null) => ({
   '@type': 'Person',
   '@id': `${site}/#person`,
   name: fullName,
-  alternateName: profile.name,
+  alternateName: profile.alternateNames,
   jobTitle: c.profile.role,
   description: c.profile.tagline,
   address: { '@type': 'PostalAddress', addressLocality: 'Phnom Penh', addressCountry: 'KH' },
-  url: site,
-  ...(image && { image }),
+  url: `${site}/`,
+  ...(photo && { image: photo }),
   sameAs: [socials.github.url, socials.linkedin.url, socials.telegram.url],
   knowsAbout: [...new Set(skillGroups.flatMap((g) => g.skills.map((s) => s.name)))],
 })
 
 /** Home page: WebSite + ProfilePage + Person — only facts that are already public on the site. */
-export function jsonLd(site: string, image: string | null) {
+export function jsonLd(site: string, image: string | null, photo: string | null = null) {
   return {
     '@context': 'https://schema.org',
     '@graph': [
-      { '@type': 'WebSite', '@id': `${site}/#website`, url: site, name: `${fullName} — Portfolio`, inLanguage: ['en', 'km', 'zh-CN'], publisher: { '@id': `${site}/#person` } },
+      {
+        '@type': 'WebSite',
+        '@id': `${site}/#website`,
+        url: `${site}/`,
+        name: fullName, // the same site name as og:site_name
+        alternateName: [`${fullName} Portfolio`, profile.alternateNames.at(-1)],
+        inLanguage: ['en', 'km', 'zh-CN'],
+        publisher: { '@id': `${site}/#person` },
+      },
       {
         '@type': 'ProfilePage',
         '@id': `${site}/#profilepage`,
-        url: site,
+        url: `${site}/`,
         name: en.meta.title,
         isPartOf: { '@id': `${site}/#website` },
         mainEntity: { '@id': `${site}/#person` },
-        ...(image && { primaryImageOfPage: image }),
+        ...(image && { primaryImageOfPage: { '@type': 'ImageObject', url: image } }),
       },
-      person(site, image),
+      person(site, photo),
     ],
   }
 }
@@ -209,7 +222,7 @@ export function projectLd(site: string, p: { slug: string; name: string; tech: s
       {
         '@type': 'BreadcrumbList',
         itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: site },
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${site}/` },
           { '@type': 'ListItem', position: 2, name: pages.projects.title, item: `${site}/projects` },
           { '@type': 'ListItem', position: 3, name: p.name, item: url },
         ],
@@ -219,7 +232,7 @@ export function projectLd(site: string, p: { slug: string; name: string; tech: s
         name: p.name,
         description,
         url,
-        author: { '@type': 'Person', '@id': `${site}/#person`, name: fullName },
+        author: { '@type': 'Person', '@id': `${site}/#person`, name: fullName, url: `${site}/` },
         keywords: p.tech.join(', '),
         ...(p.repoUrl && !p.repoUrl.includes('[') && { codeRepository: p.repoUrl }),
       },

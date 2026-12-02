@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest'
-import { chooseSource, chunkText, computePeaks, formatTime, paragraphAt, pickVoice, readManifestEntry, speakable, speechSegments, type Recording } from './narration'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { chooseSource, chunkText, computePeaks, createRecordedNarrator, formatTime, initialState, paragraphAt, pickVoice, readManifestEntry, speakable, speechSegments, waveformOf, type NarrationState, type Recording } from './narration'
 
 const voice = (name: string, lang: string, isDefault = false) => ({ name, lang, default: isDefault }) as SpeechSynthesisVoice
 const recording = (outdated: boolean): Recording => ({ url: '/audio/about-km.mp3', outdated, starts: null })
@@ -83,5 +83,105 @@ describe('recordings', () => {
     expect(a).toBe(1)
     expect(c).toBeCloseTo(0.5)
     expect([b, d]).toEqual([0.08, 0.08])
+  })
+})
+
+describe('waveform', () => {
+  it('follows the loudness over time from a small summary of the samples', () => {
+    const data = new Float32Array(2000) // 2 s at 1 kHz: loud first half, silent second half
+    data.fill(0.4, 0, 1000)
+    const wave = waveformOf(data, 1000, 4)
+    expect(wave.peaks).toEqual([1, 1, 0.08, 0.08])
+    expect(wave.level(0.5)).toBeCloseTo(1)
+    expect(wave.level(1.5)).toBeCloseTo(0)
+    expect(wave.level(99)).toBeCloseTo(0)
+  })
+})
+
+describe('recorded playback', () => {
+  class FakeAudio {
+    static last: FakeAudio
+    paused = true
+    ended = false
+    currentTime = 0
+    duration = 30
+    readyState = 4
+    src = ''
+    preload = ''
+    playbackRate = 1
+    defaultPlaybackRate = 1
+    onplaying?: () => void
+    onpause?: () => void
+    onerror?: () => void
+    onprogress?: () => void
+    constructor() {
+      FakeAudio.last = this
+    }
+    play() {
+      this.paused = false
+      return Promise.resolve()
+    }
+    pause() {
+      this.paused = true
+    }
+    load() {}
+    removeAttribute() {}
+  }
+  const start = () => {
+    let state: NarrationState = initialState
+    const narrator = createRecordedNarrator(recording(false), (s) => (state = s), 1)
+    return { narrator, audio: FakeAudio.last, status: () => state.status }
+  }
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('Audio', FakeAudio)
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('remembers that the visitor was waiting when the file fails', () => {
+    const { narrator, audio, status } = start()
+    audio.onerror?.()
+    expect(narrator.wanted()).toBe(false) // failed before anyone pressed play
+    narrator.play()
+    audio.onplaying?.()
+    audio.onerror?.()
+    expect([status(), narrator.wanted()]).toEqual(['error', true])
+    narrator.destroy()
+  })
+
+  it('does not count as waiting after pause or stop', () => {
+    const { narrator } = start()
+    narrator.play()
+    narrator.pause()
+    expect(narrator.wanted()).toBe(false)
+    narrator.play()
+    narrator.stop()
+    expect(narrator.wanted()).toBe(false)
+    narrator.destroy()
+  })
+
+  it('ignores the late pause event of a restart', () => {
+    const { narrator, audio, status } = start()
+    narrator.play()
+    audio.onplaying?.()
+    narrator.restart()
+    audio.onpause?.() // queued by the stop inside restart, delivered once playing again
+    expect(status()).toBe('loading')
+    narrator.destroy()
+  })
+
+  it('gives up on a request that hangs, but not on a slow one', () => {
+    const { narrator, audio, status } = start()
+    narrator.play()
+    vi.advanceTimersByTime(8_000)
+    audio.onprogress?.()
+    vi.advanceTimersByTime(8_000)
+    expect(status()).toBe('loading')
+    vi.advanceTimersByTime(5_000)
+    expect([status(), narrator.wanted(), audio.paused]).toEqual(['error', true, true])
+    narrator.destroy()
   })
 })

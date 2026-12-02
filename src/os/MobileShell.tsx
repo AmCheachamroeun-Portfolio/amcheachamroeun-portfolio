@@ -111,7 +111,8 @@ export function MobileShell() {
       <Wallpaper />
 
       {/* home screen — inert (not focusable / not read out) while an app is open on top of it */}
-      <div inert={mobileApp !== null} className="relative flex min-h-0 flex-1 flex-col">
+      {/* once the app has slid over it, it is no longer painted, so its blur costs nothing */}
+      <div inert={mobileApp !== null} className={`relative flex min-h-0 flex-1 flex-col ${mobileApp ? 'invisible transition-[visibility] delay-300 duration-0' : ''}`}>
         <StatusBar />
         <div data-lang-fade className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 pb-4">
           <section aria-labelledby="m-welcome" className="glass-dark relative mb-6 rounded-[22px] border border-white/[0.08] p-4 text-warm">

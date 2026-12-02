@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MockBadge } from '../../components/ui/MockBadge'
 import { mockImages, pickImage } from '../../data/images'
-import { about, profile, socials } from '../../data/portfolio'
+import { about, profile, shortNames, socials } from '../../data/portfolio'
 import { GithubIcon, LinkedinIcon, TechTile, TelegramIcon } from '../../lib/icons'
 import { SHOW_PLACEHOLDERS, shown } from '../../lib/placeholder'
 import { techIcons, type TechKey } from '../../lib/tech'
@@ -33,6 +33,8 @@ export default function AboutApp() {
     [t('os.about.role'), t('content.profile.role')],
     [t('os.about.location'), t('content.profile.location')],
     [t('os.about.handle'), `${profile.handle}${profile.handleSuffix}`],
+    // names already readable inside the page heading are not repeated
+    [t('os.about.aka'), shortNames()],
   ]
 
   const social = [

@@ -98,7 +98,7 @@ export default function SkillsApp() {
           })}
         </nav>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4" aria-live="polite">
+        <div tabIndex={0} role="region" aria-label={t('os.apps.skills')} className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4 focus-visible:-outline-offset-2!" aria-live="polite">
           {panels.length === 0 && (
             <div className="flex flex-col items-center gap-4 py-10 text-center">
               <img src={mockImages.skillsDecoration} alt="" aria-hidden="true" loading="lazy" decoding="async" className="h-24 w-auto opacity-80" />

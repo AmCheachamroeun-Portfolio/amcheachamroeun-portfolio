@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Am Cheachamroeun | Full-Stack Developer Portfolio",
-    "description": "Full-Stack Developer based in Cambodia, building modern, scalable web applications. Explore my professional experience, technical skills, and software projects.",
+    "title": "Am Cheachamroeun (Roeun) | Full-Stack Developer Portfolio",
+    "description": "Am Cheachamroeun (Roeun) is a Full-Stack Developer in Phnom Penh, Cambodia. Explore Chamroeun's experience, technical skills and software projects.",
     "pages": {
       "about": {
         "title": "About",
@@ -17,11 +17,11 @@
       },
       "education": {
         "title": "Education",
-        "description": "Am Cheachamroeun's education and learning background."
+        "description": "Am Cheachamroeun's education: Software Engineering at Kirirom Institute of Technology and Full-Stack training at TUX Global Institute."
       },
       "experience": {
         "title": "Work Experience",
-        "description": "Am Cheachamroeun's professional experience: positions, responsibilities, achievements and technologies."
+        "description": "Am Cheachamroeun's developer experience at IBANK Cambodia, AIBODIA and ISB Vietnam: roles, responsibilities and technologies."
       },
       "certificates": {
         "title": "Certificates",
@@ -64,7 +64,7 @@
     "chapter": "Ch. 2.{{n}}",
     "current": "Current",
     "visit": "Visit site",
-    "visitAria": "{{school}} — visit website",
+    "visitAria": "Visit site — {{school}}",
     "logoAlt": "{{school}} logo",
     "batch": "Batch {{n}}",
     "graduated": "Graduated {{year}}",
@@ -881,6 +881,7 @@
       "role": "Role",
       "location": "Location",
       "handle": "Handle",
+      "aka": "Also known as",
       "entry": "Profile ID",
       "status": "Status",
       "bio": "About",
@@ -908,7 +909,7 @@
         "device": "Read by your device voice · {{name}}",
         "paragraph": "Reading paragraph {{n}} of {{total}}",
         "loading": "Preparing the voice…",
-        "fallback": "The recording couldn't be loaded, so your device voice is ready instead. Press play.",
+        "fallback": "The recording couldn't be loaded, so your device voice is used instead.",
         "error": "Narration couldn't play. Press play to try again.",
         "unavailable": "There is no voice for this language on this device yet. The full introduction is written below."
       },

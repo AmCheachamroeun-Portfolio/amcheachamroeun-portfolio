@@ -55,6 +55,8 @@ export const fullName = 'Am Cheachamroeun'
 
 export const profile = {
   name: 'Am Cheachamroeun',
+  /** Other forms of the name, nickname last: used as `alternateName` in structured data. */
+  alternateNames: ['Cheachamroeun', 'Chamroeun', 'Roeun'],
   initials: 'AC',
   /** Shown in the logo as `${handle}${handleSuffix}` → "roeun.dev" */
   handle: 'roeun',
@@ -72,6 +74,9 @@ export const profile = {
   badgeId: 'RN · 2026 · 001',
   missionCode: 'RN-2026', // entry code in the hero's page header
 }
+
+/** The alternative names that the heading doesn't already spell out — shown as "Also known as" on About. */
+export const shortNames = () => profile.alternateNames.filter((n) => !profile.name.endsWith(n)).join(' · ')
 
 export const socials = {
   email: 'amcheachamroeun87@gmail.com',

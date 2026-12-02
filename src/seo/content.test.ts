@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { buildPages, jsonLd } from './content'
 
 const site = 'https://amcheachamroeun.vercel.app'
-const pages = buildPages(site, `${site}/og-image.png`)
+const photo = `${site}/assets/profile-photo-abc123.webp`
+const pages = buildPages(site, `${site}/og-image.png`, photo)
 const indexable = pages.filter((p) => !p.noindex)
 
 describe('SEO pages', () => {
@@ -19,8 +20,30 @@ describe('SEO pages', () => {
     }
   })
   it('keeps the home page title and keeps tool pages out of search', () => {
-    expect(pages.find((p) => p.path === '/')?.title).toBe('Am Cheachamroeun | Full-Stack Developer Portfolio')
+    expect(pages.find((p) => p.path === '/')?.title).toBe('Am Cheachamroeun (Roeun) | Full-Stack Developer Portfolio')
     for (const path of ['/settings', '/terminal', '/home', '/404']) expect(pages.find((p) => p.path === path)?.noindex).toBe(true)
+  })
+  it('ties every form of the name to one person, and says the same thing visibly', () => {
+    const home = pages.find((p) => p.path === '/')!
+    const [website, profilePage, person] = JSON.parse(JSON.stringify(home.ld))['@graph']
+    expect(person.name).toBe('Am Cheachamroeun')
+    expect(person.alternateName).toEqual(['Cheachamroeun', 'Chamroeun', 'Roeun'])
+    expect(person.jobTitle).toBe('Full-Stack Developer')
+    expect(person.address.addressCountry).toBe('KH')
+    expect(person.image).toBe(photo) // a picture of the person, not the social card
+    expect(profilePage.mainEntity['@id']).toBe(person['@id'])
+    expect(website.publisher['@id']).toBe(person['@id'])
+    expect(website.name).toBe('Am Cheachamroeun')
+    expect(website.alternateName).toContain('Roeun')
+    // what the markup claims is also readable on the page
+    for (const name of [person.name, ...person.alternateName]) expect(home.body).toContain(name)
+    expect(home.title).toContain('Roeun')
+    expect(home.description).toContain('Am Cheachamroeun')
+  })
+  it('lists only the verified social profiles', () => {
+    const person = jsonLd(site, null)['@graph'][2] as { sameAs: string[]; image?: string }
+    expect(person.sameAs).toEqual(['https://github.com/Am-CheaChamroeun', 'https://www.linkedin.com/in/am-cheachamroeun-430406234/', 'https://t.me/Am_Cheachamroeun'])
+    expect(person.image).toBeUndefined()
   })
   it('builds valid structured data on the home page and on every case study', () => {
     const home = jsonLd(site, null)

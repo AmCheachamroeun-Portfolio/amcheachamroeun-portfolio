@@ -9,7 +9,7 @@
  * The production domain is the single `siteUrl` in src/data/portfolio.ts; VITE_SITE_URL overrides it (for a custom domain).
  * If VITE_GOOGLE_SITE_VERIFICATION is set, the Google Search Console meta tag is written into every page's static HTML.
  */
-import { mkdir, readFile, writeFile, access } from 'node:fs/promises'
+import { mkdir, readFile, readdir, writeFile, access } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -38,7 +38,10 @@ const siteUrl = (process.env.VITE_SITE_URL || mod.siteUrl).replace(/\/+$/, '')
 if (!/^https:\/\/[^/\s]+$/.test(siteUrl)) throw new Error(`Site URL must be an https origin with no path, got "${siteUrl}"`)
 const image = hasOg ? `${siteUrl}/og-image.png` : null
 
-const pages = mod.buildPages(siteUrl, image)
+// the portrait About shows, under the hashed name the build gave it
+const portrait = (await readdir(join(dist, 'assets'))).find((f) => /^profile-photo-[\w-]+\.webp$/.test(f))
+if (!portrait) console.warn('[prerender] profile photo not found in dist/assets — structured data will have no image')
+const pages = mod.buildPages(siteUrl, image, portrait ? `${siteUrl}/assets/${portrait}` : null)
 const about = pages.find((p) => p.path === '/')
 pages.push({ ...about, path: '/about', canonical: '/' }) // same page, canonical points at "/"
 
@@ -83,6 +86,7 @@ for (const page of pages) {
 // only real, indexable pages (no lastmod: the build date would claim a freshness the content does not have)
 const urls = pages.filter((p) => !p.noindex && p.path !== '/about').map((p) => `  <url><loc>${siteUrl}${p.path === '/' ? '/' : p.path}</loc></url>`)
 await writeFile(join(dist, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join('\n')}\n</urlset>\n`)
-await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /home\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
+// nothing is disallowed: a crawler has to be able to fetch a page to see its `noindex`
+await writeFile(join(dist, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${siteUrl}/sitemap.xml\n`)
 
 console.log(`[prerender] ${pages.length} pages written for ${siteUrl}${verification ? ' (with Google verification tag)' : ''}${hasOg ? '' : ' — no og-image.png found'}`)

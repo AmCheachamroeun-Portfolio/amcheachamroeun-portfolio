@@ -151,7 +151,7 @@ export function SmartImage({
 /** A slim browser window around a screenshot — a "device mockup" for previews. */
 export function BrowserFrame({ children, label, className = '' }: { children: ReactNode; label?: string; className?: string }) {
   return (
-    <div className={`overflow-hidden rounded-xl border border-edge bg-graphite shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] ${className}`}>
+    <div className={`overflow-hidden rounded-xl border border-edge bg-graphite shadow-[0_14px_28px_-22px_rgba(0,0,0,0.5)] dark:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.9)] ${className}`}>
       <div aria-hidden="true" className="flex items-center gap-1.5 border-b border-edge bg-graphite-2 px-3 py-1.5">
         <span className="h-1.5 w-1.5 rounded-full bg-edge" />
         <span className="h-1.5 w-1.5 rounded-full bg-edge" />

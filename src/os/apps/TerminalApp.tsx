@@ -237,9 +237,9 @@ export default function TerminalApp() {
         <span className="h-1.5 w-1.5 rounded-full bg-neon shadow-[0_0_8px_var(--neon)]" />
         <span className="truncate">
           {prompt}
-          <span className="text-steel/60">@developeros</span>: ~
+          <span className="text-steel/80">@developeros</span>: ~
         </span>
-        <span className="ml-auto text-[11px] uppercase tracking-[0.16em] text-steel/70">{t('os.terminal.header')}</span>
+        <span className="ml-auto text-[11px] uppercase tracking-[0.16em] text-steel/80">{t('os.terminal.header')}</span>
       </div>
 
       <div

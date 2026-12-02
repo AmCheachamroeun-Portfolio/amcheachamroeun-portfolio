@@ -8,8 +8,11 @@ VOICE NARRATION (About Me)
 
    Read the four paragraphs of content.about.paragraphs in src/i18n/locales/<lang>.json.
    Suggested export: MP3, mono, 64-96 kbps. No code change is needed.
-   Or generate them (optional, free, unofficial service):
-     pip install edge-tts  &&  python3 scripts/generate-narration.py
+   Or generate them (optional, free, unofficial service; needs internet). In the project folder:
+     python3 -m venv ~/.venvs/tts
+     ~/.venvs/tts/bin/pip install edge-tts
+     ~/.venvs/tts/bin/python scripts/generate-narration.py
+   If a download fails, your existing recording and narration.json are left as they were.
 
 2. narration.json — optional notes about each recording:
 

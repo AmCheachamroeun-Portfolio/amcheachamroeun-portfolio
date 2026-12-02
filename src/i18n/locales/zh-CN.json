@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "Am Cheachamroeun | 全栈开发工程师作品集",
-    "description": "常驻柬埔寨的全栈开发工程师，构建现代、可扩展的 Web 应用。欢迎查看我的工作经历、技术技能和软件项目。",
+    "title": "Am Cheachamroeun (Roeun) | 全栈开发工程师作品集",
+    "description": "Am Cheachamroeun（Roeun）是常驻柬埔寨金边的全栈开发工程师。欢迎查看 Chamroeun 的工作经历、技术技能和软件项目。",
     "pages": {
       "about": {
         "title": "关于我",
@@ -17,11 +17,11 @@
       },
       "education": {
         "title": "教育背景",
-        "description": "Am Cheachamroeun 的教育与学习背景。"
+        "description": "Am Cheachamroeun 的教育背景：Kirirom Institute of Technology 软件工程专业，以及 TUX Global Institute 的全栈开发培训。"
       },
       "experience": {
         "title": "工作经历",
-        "description": "Am Cheachamroeun 的工作经历：职位、职责、成就与使用的技术。"
+        "description": "Am Cheachamroeun 在 IBANK Cambodia、AIBODIA 和 ISB Vietnam 的开发工作经历：职位、职责与使用的技术。"
       },
       "certificates": {
         "title": "证书",
@@ -64,7 +64,7 @@
     "chapter": "第 2.{{n}} 节",
     "current": "在读",
     "visit": "访问网站",
-    "visitAria": "{{school}} —— 访问网站",
+    "visitAria": "访问网站 —— {{school}}",
     "logoAlt": "{{school}} 标志",
     "batch": "第 {{n}} 届",
     "graduated": "{{year}} 年毕业",
@@ -881,6 +881,7 @@
       "role": "职位",
       "location": "所在地",
       "handle": "用户名",
+      "aka": "别名",
       "entry": "资料编号",
       "status": "状态",
       "bio": "简介",
@@ -908,7 +909,7 @@
         "device": "由您设备的语音朗读 · {{name}}",
         "paragraph": "正在朗读第 {{n}} 段，共 {{total}} 段",
         "loading": "正在准备语音…",
-        "fallback": "录音无法加载，已改用您设备的语音。请点击播放。",
+        "fallback": "录音无法加载，已改用您设备的语音。",
         "error": "讲解无法播放。请点击播放重试。",
         "unavailable": "此设备暂时没有该语言的语音。完整自我介绍见下方文字。"
       },

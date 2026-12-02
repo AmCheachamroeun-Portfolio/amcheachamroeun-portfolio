@@ -31,13 +31,13 @@ export function NotFound({ path }: { path: string }) {
 /** The content of one app (or the 404) with its loading fallback. */
 export function AppView({ id }: { id: AppId }) {
   const { t } = useTranslation()
-  const { notFound } = useOSState()
+  const { notFound, projectSlug } = useOSState()
   if (notFound) return <NotFound path={notFound} />
   const Component = appById[id].Component
   return (
     <>
-      {/* every page gets one h1 for screen readers (About has its own visible one) */}
-      {id !== 'about' && <h1 className="sr-only">{t(`meta.pages.${id}.title` as 'meta.pages.about.title')}</h1>}
+      {/* every page gets exactly one h1 (About and an open case study have their own visible one) */}
+      {id !== 'about' && !(id === 'projects' && projectSlug) && <h1 className="sr-only">{t(`meta.pages.${id}.title` as 'meta.pages.about.title')}</h1>}
       <Suspense fallback={<AppSkeleton label={t('os.window.loading')} />}>
         <Component />
       </Suspense>

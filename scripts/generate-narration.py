@@ -31,6 +31,7 @@ VOICES = {
     "zh-CN": "zh-CN-XiaoxiaoNeural",  # or zh-CN-YunxiNeural (male)
 }
 RATE = "-3%"  # a touch slower than default sounds more natural for a bio
+MIN_BYTES = 10_000  # a spoken biography is far larger than this
 
 
 def bio_text(lang: str) -> str:
@@ -45,7 +46,15 @@ async def generate(lang: str) -> None:
 
     OUT.mkdir(parents=True, exist_ok=True)
     target = OUT / f"about-{lang}.mp3"
-    await edge_tts.Communicate(bio_text(lang), VOICES[lang], rate=RATE).save(str(target))
+    # write beside the target first: a failed download must never destroy the recording you already have
+    partial = target.with_name(target.name + ".part")
+    try:
+        await edge_tts.Communicate(bio_text(lang), VOICES[lang], rate=RATE).save(str(partial))
+        if partial.stat().st_size < MIN_BYTES:
+            raise RuntimeError("the voice service returned no usable audio")
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
     mark_current(lang)
     print(f"  ✓ {target.relative_to(ROOT)}  ({target.stat().st_size // 1024} KB, {VOICES[lang]})")
 
@@ -75,8 +84,15 @@ def main() -> None:
         sys.exit("edge-tts is not installed. Run:  pip install edge-tts")
 
     print("Generating narration…")
+    failed = []
     for lang in langs:
-        asyncio.run(generate(lang))
+        try:
+            asyncio.run(generate(lang))
+        except Exception as error:  # network, service or disk: report it and carry on with the next language
+            failed.append(lang)
+            print(f"  ✗ {lang}: {type(error).__name__}: {error}", file=sys.stderr)
+    if failed:
+        sys.exit(f"Not generated: {', '.join(failed)}. Existing recordings and narration.json were left unchanged for these.")
     print("Done. Restart `npm run dev` if it is running.")
 
 

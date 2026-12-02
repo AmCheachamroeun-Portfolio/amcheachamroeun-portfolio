@@ -151,6 +151,7 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
   const text = useRef(paragraphs)
   const rateRef = useRef(rate)
   const askedRef = useRef(false)
+  const used = useRef(false) // the visitor has played or scrubbed the current source
 
   // find out what can speak this language
   useEffect(() => {
@@ -159,7 +160,13 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
       void findSources(lang, text.current.length).then(({ recording, voice }) => {
         if (!on) return
         fallback.current = voice
-        setSource((old) => old ?? chooseSource(recording, voice))
+        setSource((old) => {
+          const next = chooseSource(recording, voice)
+          if (!old) return next
+          // a voice that shows up late still beats an outdated recording nobody has started
+          const stale = old.kind === 'recorded' && old.recording.outdated
+          return stale && next?.kind === 'speech' && !used.current ? next : old
+        })
       })
     look()
     // voices that arrive late (first visit in some browsers) still count
@@ -182,6 +189,7 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
     if (askedRef.current) {
       askedRef.current = false
       setAsked(false)
+      used.current = true
       narrator.play()
     }
     return () => {
@@ -211,6 +219,9 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
   // a recording that cannot be loaded hands over to the device voice, when there is one
   useEffect(() => {
     if (status !== 'error' || !recording || !fallback.current) return
+    // somebody waiting to listen should not have to press play a second time
+    askedRef.current = narratorRef.current?.wanted() ?? false
+    setAsked(askedRef.current)
     setFellBack(true)
     setWave(null)
     setSource({ kind: 'speech', voice: fallback.current })
@@ -230,7 +241,10 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
       return
     }
     if (playing || status === 'loading') narrator.pause()
-    else narrator.play()
+    else {
+      used.current = true
+      narrator.play()
+    }
   }
   const changeRate = (r: Rate) => {
     setRate(r)
@@ -284,7 +298,15 @@ export function NarrationPlayer({ lang, paragraphs, onParagraph }: { lang: strin
           {source?.kind === 'speech' ? (
             <Reading lengths={paragraphs.map((p) => speakable(p).length)} state={state} />
           ) : recording ? (
-            <Seek narrator={stableNarrator} state={state} wave={wave} onSeek={(s) => narratorRef.current?.seek(s)} />
+            <Seek
+                narrator={stableNarrator}
+                state={state}
+                wave={wave}
+                onSeek={(s) => {
+                  used.current = true
+                  narratorRef.current?.seek(s)
+                }}
+              />
           ) : (
             <div aria-hidden="true" className="flex h-10 items-center">
               <div className="h-1 w-full rounded-full bg-fg/10" />

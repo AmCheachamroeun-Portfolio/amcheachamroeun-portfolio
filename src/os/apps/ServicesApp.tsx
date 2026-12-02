@@ -44,7 +44,7 @@ export default function ServicesApp() {
         />
       </Toolbar>
 
-      <div className="min-h-0 flex-1 overflow-y-auto p-4">
+      <div tabIndex={0} role="region" aria-label={t('os.apps.services')} className="min-h-0 flex-1 overflow-y-auto p-4 focus-visible:-outline-offset-2!">
         <ul className="grid grid-cols-3 gap-2.5">
           {kpis.map((k) => (
             <li key={k.label} className="rounded-xl border border-card-border bg-bg-subtle/60 px-3.5 py-3">
