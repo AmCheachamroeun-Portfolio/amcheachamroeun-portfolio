@@ -74,7 +74,7 @@ export function DesktopMenu({ x, y, onClose }: Props) {
         left: Math.min(x, window.innerWidth - 248),
         top: Math.min(y, window.innerHeight - 330),
       }}
-      className="os-chrome glass-dark absolute z-[9200] w-60 rounded-xl border border-edge p-1.5 shadow-[0_24px_60px_-12px_rgba(0,0,0,0.95)]"
+      className="os-chrome glass-panel animate-pop absolute z-[9200] w-60 origin-top-left rounded-2xl p-1.5 text-warm"
     >
       <Row icon={<LayoutGrid size={15} />} onClick={run(() => actions.setLauncher(true))}>
         {t('os.menu.launcher')}

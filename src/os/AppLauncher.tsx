@@ -63,9 +63,9 @@ export function AppLauncher() {
         exit={{ opacity: 0, y: 12, scale: 0.97 }}
         transition={{ duration: 0.18, ease: easeOut }}
         style={{ bottom: TASKBAR_H + 10, transformOrigin: 'bottom left' }}
-        className="glass-dark absolute left-2 flex max-h-[calc(100%-72px)] w-[min(580px,calc(100%-16px))] flex-col overflow-hidden rounded-2xl border border-edge text-warm shadow-[0_30px_80px_-16px_rgba(0,0,0,0.95)]"
+        className="glass-panel absolute left-2 flex max-h-[calc(100%-72px)] w-[min(580px,calc(100%-16px))] flex-col overflow-hidden rounded-[22px] text-warm"
       >
-        <div className="relative border-b border-edge p-3">
+        <div className="relative border-b border-white/[0.08] p-3">
           <Search size={16} className="pointer-events-none absolute left-6 top-1/2 -translate-y-1/2 text-steel" />
           <input
             ref={inputRef}
@@ -75,7 +75,7 @@ export function AppLauncher() {
             onKeyDown={(e) => e.key === 'Enter' && list[0] && openApp(list[0].id)}
             placeholder={t('os.launcher.search')}
             aria-label={t('os.launcher.searchLabel')}
-            className="h-10 w-full rounded-lg border border-edge bg-graphite/70 pl-9 pr-3 text-sm text-warm outline-none transition-colors placeholder:text-steel focus:border-neon/60"
+            className="h-10 w-full rounded-xl border border-white/10 bg-black/30 pl-9 pr-3 text-sm text-warm shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] outline-none transition-colors placeholder:text-steel focus:border-neon/60 max-md:text-[16px]"
           />
         </div>
 
@@ -92,9 +92,9 @@ export function AppLauncher() {
                     <button
                       type="button"
                       onClick={() => openApp(a.id)}
-                      className="group flex w-full flex-col items-center gap-2 rounded-xl p-3 text-center transition-colors hover:bg-warm/8 focus-visible:bg-warm/8"
+                      className="group flex w-full flex-col items-center gap-2 rounded-2xl p-3 text-center transition-[background-color,scale] duration-150 hover:bg-white/[0.08] focus-visible:bg-white/[0.08]"
                     >
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-edge bg-gradient-to-b from-[#252a30] to-[#14171a] text-neon transition-all group-hover:border-neon/50">
+                      <span className="app-tile h-12 w-12 rounded-2xl group-hover:border-neon/45">
                         <Icon size={22} strokeWidth={1.6} />
                       </span>
                       <span className="line-clamp-2 text-[12.5px] font-medium leading-tight">{t(`os.apps.${a.id}`)}</span>
@@ -106,7 +106,7 @@ export function AppLauncher() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-edge bg-graphite/40 px-4 py-2.5">
+        <div className="flex items-center gap-3 border-t border-white/[0.08] bg-black/20 px-4 py-2.5">
           <Avatar className="h-8 w-8 shrink-0 ring-1 ring-neon/40" />
           <div className="min-w-0 leading-tight">
             <p className="truncate text-[13px] font-medium">{profile.name}</p>

@@ -7,6 +7,7 @@ import { visibleProjects } from '../data/visible'
 import { useTheme } from '../hooks/useTheme'
 import { languages } from '../i18n'
 import { easeOut } from '../lib/motion'
+import { highlight, rank } from '../lib/search'
 import { downloadCv, isReal, openExternal, viewCv } from '../lib/links'
 import { GithubIcon, LinkedinIcon } from '../lib/icons'
 import { useOSActions, useOSState } from './hooks'
@@ -29,15 +30,6 @@ type Item = {
 
 const allProjects = visibleProjects
 const groupOrder: Group[] = ['recent', 'apps', 'projects', 'skills', 'specializations', 'actions', 'language']
-
-/** Better matches first: starts-with, then word-start, then anywhere. -1 = no match. */
-function score(item: Item, q: string) {
-  const label = item.label.toLowerCase()
-  if (label.startsWith(q)) return 3
-  if (label.split(/[\s./·-]+/).some((w) => w.startsWith(q))) return 2
-  if (label.includes(q)) return 1.5
-  return item.keywords.toLowerCase().includes(q) ? 1 : -1
-}
 
 const isMac = () => /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent)
 export const shortcutLabel = () => (isMac() ? '⌘ K' : 'Ctrl K')
@@ -204,11 +196,11 @@ export function CommandPalette() {
           i.group === 'language',
       )
     }
-    const matched = items
-      .filter((i) => i.group !== 'recent')
-      .map((i) => ({ i, s: score(i, q) }))
-      .filter((x) => x.s > 0)
-    return matched.sort((a, b) => groupOrder.indexOf(a.i.group) - groupOrder.indexOf(b.i.group) || b.s - a.s).map((x) => x.i)
+    return rank(
+      items.filter((i) => i.group !== 'recent'),
+      q,
+      groupOrder,
+    )
   }, [items, query])
 
   // keep the highlighted row in range and in view
@@ -233,8 +225,12 @@ export function CommandPalette() {
     } else if (e.key === 'ArrowUp') {
       e.preventDefault()
       setActive((a) => (results.length ? (a - 1 + results.length) % results.length : 0))
-    } else if (e.key === 'Home' && !query) {
-      setActive(0)
+    } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault()
+      setActive((a) => Math.max(0, Math.min(results.length - 1, a + (e.key === 'PageDown' ? 6 : -6))))
+    } else if ((e.key === 'Home' || e.key === 'End') && !query) {
+      e.preventDefault()
+      setActive(e.key === 'Home' ? 0 : Math.max(0, results.length - 1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
       void choose(results[active])
@@ -256,7 +252,7 @@ export function CommandPalette() {
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
         transition={{ duration: 0.16 }}
-        className="pointer-events-none absolute inset-0 bg-black/55 backdrop-blur-[3px]"
+        className="pointer-events-none absolute inset-0 bg-black/55"
       />
       <motion.div
         role="dialog"
@@ -267,7 +263,7 @@ export function CommandPalette() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: -8, scale: 0.98 }}
         transition={{ duration: 0.18, ease: easeOut }}
-        className="glass-dark relative flex max-h-[min(540px,72vh)] w-[min(640px,100%)] flex-col overflow-hidden rounded-2xl border border-neon/25 text-warm shadow-[0_40px_100px_-20px_rgba(0,0,0,0.95),0_0_0_1px_rgb(var(--neon-rgb)/0.06),0_0_60px_-24px_rgb(var(--neon-rgb)/0.35)]"
+        className="glass-panel relative flex max-h-[min(540px,72vh)] w-[min(640px,100%)] flex-col overflow-hidden rounded-[22px] text-warm"
       >
         <div className="flex items-center gap-3 border-b border-edge px-4">
           <Search size={18} className="shrink-0 text-neon" />
@@ -313,7 +309,7 @@ export function CommandPalette() {
                     aria-selected={on}
                     onPointerMove={() => !on && setActive(i)}
                     onClick={() => void choose(item)}
-                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${on ? 'bg-neon/10 ring-1 ring-neon/30' : ''}`}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 transition-colors duration-100 ${on ? 'bg-white/[0.1] shadow-[inset_0_1px_0_rgb(255_255_255/0.1),inset_3px_0_0_var(--neon)]' : ''}`}
                   >
                     <span
                       className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors ${
@@ -322,7 +318,17 @@ export function CommandPalette() {
                     >
                       <Icon size={16} strokeWidth={1.8} />
                     </span>
-                    <span className={`min-w-0 flex-1 truncate text-[14px] ${on ? 'font-medium text-neon' : ''}`}>{item.label}</span>
+                    <span className={`min-w-0 flex-1 truncate text-[14px] ${on ? 'font-medium text-warm' : 'text-warm/90'}`}>
+                      {highlight(item.label, query).map((part, n) =>
+                        part.hit ? (
+                          <span key={n} className="font-semibold text-neon">
+                            {part.text}
+                          </span>
+                        ) : (
+                          part.text
+                        ),
+                      )}
+                    </span>
                     {item.current && <Sparkles size={13} className="shrink-0 text-neon" aria-label={t('os.palette.actions.current')} />}
                     <span className="shrink-0 font-mono text-[10.5px] uppercase tracking-wider text-steel">{t(`os.palette.kinds.${item.kind}`)}</span>
                     {on ? <CornerDownLeft size={14} className="shrink-0 text-neon" /> : <ArrowUpRight size={14} className="shrink-0 text-transparent" />}

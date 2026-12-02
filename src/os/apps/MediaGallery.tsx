@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 're
 import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import { MockBadge } from '../../components/ui/MockBadge'
+import { useSwipe } from '../../hooks/useSwipe'
 import type { ResponsiveSrc } from '../../lib/cloudinary'
 import { easeOut } from '../../lib/motion'
 import { SmartImage, Skeleton } from './shared'
@@ -71,6 +72,7 @@ export function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[
   const level: Zoom = item.zoom && zoomed.id === item.id ? zoomed.level : 'fit'
   const setLevel = (next: Zoom) => setZoomed({ id: item.id, level: next })
   const pane = useRef<HTMLDivElement>(null)
+  const swipe = useSwipe(step, level === 'fit' && items.length > 1)
 
   useEffect(() => closeBtn.current?.focus(), [])
 
@@ -105,7 +107,7 @@ export function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[
       aria-modal="true"
       aria-label={item.caption ?? item.alt}
       onKeyDown={onKey}
-      className="os-chrome fixed inset-0 z-[1000] flex flex-col bg-black/90 text-warm backdrop-blur-sm"
+      className="os-chrome fixed inset-0 z-[1000] flex flex-col bg-black/[0.96] text-warm"
     >
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
         <p className={`min-w-0 flex-1 truncate text-[13px] ${item.zoom ? 'max-sm:basis-full' : ''}`}>{item.caption ?? item.alt}</p>
@@ -136,7 +138,7 @@ export function Viewer({ items, index, onIndex, onClose }: { items: GalleryItem[
         </button>
       </div>
       {/* a click on the dark area closes the preview */}
-      <div className="relative min-h-0 flex-1 px-4 pb-4 sm:px-16" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div {...swipe} className={`relative min-h-0 flex-1 px-4 pb-4 sm:px-16 ${level === 'fit' ? 'touch-pan-y touch-pinch-zoom' : ''}`} onClick={(e) => e.target === e.currentTarget && onClose()}>
         {item.zoom && level !== 'fit' ? (
           <div
             ref={pane}
@@ -204,6 +206,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
   const i = Math.min(shot, items.length - 1)
   const cur = items[i]
   const step = (d: number) => setShot((i + d + items.length) % items.length)
+  const swipe = useSwipe(step, items.length > 1)
 
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (open || items.length < 2) return
@@ -225,7 +228,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
   return (
     <div onKeyDown={onKey}>
       {sets.length > 1 && (
-        <div role="group" aria-label={title} className="mb-3 inline-flex max-w-full flex-wrap rounded-lg border border-card-border p-0.5">
+        <div role="group" aria-label={title} className="segmented mb-3 max-w-full flex-wrap">
           {sets.map((s, n) => (
             <button
               key={s.id}
@@ -235,7 +238,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
                 setSetIdx(n)
                 setShot(0)
               }}
-              className={`rounded-md px-3 py-1 text-[12px] font-medium transition-colors ${n === setIdx ? 'bg-graphite text-neon' : 'text-muted hover:text-primary'}`}
+              className="segment px-3 py-1.5 text-[12px] font-medium"
             >
               {s.label} <span className="font-mono text-[10.5px] opacity-70">{s.items.length}</span>
             </button>
@@ -243,7 +246,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-xl border border-card-border bg-graphite">
+      <div {...swipe} className="relative touch-pan-y touch-pinch-zoom overflow-hidden rounded-xl border border-card-border bg-graphite">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={`${set.id}-${cur.id}`}
@@ -303,7 +306,7 @@ export function MediaGallery({ title, sets }: { title: string; sets: GallerySet[
             aria-label={t('os.projects.study.viewShot', { n: n + 1 })}
             title={g.caption ?? t('os.projects.study.viewShot', { n: n + 1 })}
             className={`shrink-0 overflow-hidden rounded-lg border bg-graphite transition-all ${set.portrait ? 'h-24 w-11' : 'h-14 w-24 @md:h-16 @md:w-28'} ${
-              n === i ? 'border-neon shadow-[0_0_16px_-4px_rgb(var(--neon-rgb)/0.6)]' : 'border-card-border opacity-70 hover:opacity-100'
+              n === i ? 'border-primary shadow-[0_0_0_1px_var(--primary)]' : 'border-card-border opacity-65 hover:opacity-100'
             }`}
           >
             <ThumbImg item={g} className={`h-full w-full object-cover object-top`} />
@@ -336,6 +339,8 @@ export function ProjectVideo({ src, gif, poster, title }: { src?: string; gif?: 
   const [gifOn, setGifOn] = useState(false)
   const [gifFailed, setGifFailed] = useState(false)
   const [root, near] = useNear<HTMLDivElement>()
+  const video = useRef<HTMLVideoElement>(null)
+  const [startedSrc, setStartedSrc] = useState<string>()
   const useVideo = !!src && !videoFailed
   const useGif = !useVideo && !!gif && !gifFailed
 
@@ -344,16 +349,37 @@ export function ProjectVideo({ src, gif, poster, title }: { src?: string; gif?: 
       {!near ? (
         <Skeleton className="absolute inset-0" />
       ) : useVideo ? (
-        <video
-          src={src}
-          poster={poster}
-          controls
-          playsInline
-          preload="none"
-          aria-label={title}
-          onError={() => setVideoFailed(true)}
-          className="h-full w-full bg-graphite object-contain"
-        />
+        <>
+          <video
+            ref={video}
+            src={src}
+            poster={poster}
+            controls
+            playsInline
+            preload="none"
+            aria-label={title}
+            onPlay={() => setStartedSrc(src)}
+            onError={() => setVideoFailed(true)}
+            className="h-full w-full bg-graphite object-contain"
+          />
+          {startedSrc !== src && (
+            <button
+              type="button"
+              data-sound="off"
+              aria-label={`${t('os.projects.study.playVideo')}: ${title}`}
+              onClick={() => {
+                setStartedSrc(src)
+                video.current?.focus()
+                video.current?.play().catch(() => undefined) // the native controls remain if the browser declines
+              }}
+              className="group absolute inset-0 flex items-center justify-center bg-black/20 transition-colors duration-200 hover:bg-black/10"
+            >
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-graphite/70 text-warm shadow-[inset_0_1px_0_rgb(255_255_255/0.25),0_14px_34px_-12px_rgb(0_0_0/0.8)] ring-1 ring-white/20 backdrop-blur-md transition-[scale,color] duration-200 group-hover:scale-105 group-hover:text-neon group-active:scale-95">
+                <Play size={24} fill="currentColor" aria-hidden="true" className="ml-1" />
+              </span>
+            </button>
+          )}
+        </>
       ) : useGif && gifOn ? (
         <img src={gif} alt={title} onError={() => setGifFailed(true)} className="h-full w-full object-contain" />
       ) : useGif ? (

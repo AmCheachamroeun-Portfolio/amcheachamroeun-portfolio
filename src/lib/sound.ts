@@ -1,4 +1,5 @@
-import { getSettings } from './settings'
+import { isNarrating } from './audioFocus'
+import { getSettings, subscribeSettings } from './settings'
 
 /**
  * Optional interaction sounds — synthesised with the Web Audio API, so there are no audio
@@ -6,39 +7,66 @@ import { getSettings } from './settings'
  */
 export type Cue = 'click' | 'switch' | 'open' | 'done'
 
-let ctx: AudioContext | null = null
-let last = 0
-
-const cues: Record<Cue, { f: number[]; d: number; g: number; type: OscillatorType }> = {
-  click: { f: [520], d: 0.05, g: 0.035, type: 'sine' },
-  switch: { f: [440, 660], d: 0.09, g: 0.04, type: 'sine' },
-  open: { f: [330, 495, 660], d: 0.12, g: 0.04, type: 'triangle' },
-  done: { f: [660, 880], d: 0.14, g: 0.04, type: 'sine' },
+/** One family of short, soft sine tones: notes, length in seconds, peak level. */
+const cues: Record<Cue, { notes: number[]; d: number; g: number }> = {
+  click: { notes: [660], d: 0.04, g: 0.02 },
+  switch: { notes: [523.25, 659.25], d: 0.085, g: 0.022 },
+  open: { notes: [392, 587.33], d: 0.12, g: 0.022 },
+  done: { notes: [587.33, 880], d: 0.16, g: 0.026 },
 }
 
+const IDLE_MS = 4000
+
+let ctx: AudioContext | null = null
+let out: AudioNode | null = null
+let sleep: ReturnType<typeof setTimeout> | undefined
+let last = 0
+
+function close() {
+  clearTimeout(sleep)
+  void ctx?.close().catch(() => undefined)
+  ctx = out = null
+}
+
+// switching sounds off releases the audio device straight away
+subscribeSettings(() => {
+  if (!getSettings().sound && ctx) close()
+})
+
 export function playSound(cue: Cue) {
-  if (!getSettings().sound) return
+  if (!getSettings().sound || isNarrating()) return
   const now = performance.now()
-  if (now - last < 45) return // never stack sounds
+  if (now - last < 60) return // never stack sounds
   last = now
   try {
-    ctx ??= new AudioContext()
+    if (!ctx) {
+      ctx = new AudioContext()
+      // one gentle low-pass for every cue takes the digital edge off
+      const filter = ctx.createBiquadFilter()
+      filter.type = 'lowpass'
+      filter.frequency.value = 2600
+      filter.connect(ctx.destination)
+      out = filter
+    }
     if (ctx.state === 'suspended') void ctx.resume()
-    const { f, d, g, type } = cues[cue]
-    const t0 = ctx.currentTime
-    f.forEach((freq, i) => {
+    const { notes, d, g } = cues[cue]
+    const t0 = ctx.currentTime + 0.004
+    notes.forEach((freq, i) => {
       const osc = ctx!.createOscillator()
       const gain = ctx!.createGain()
-      const start = t0 + (i * d) / f.length
-      osc.type = type
+      const start = t0 + (i * d) / (notes.length + 1)
+      osc.type = 'sine'
       osc.frequency.value = freq
       gain.gain.setValueAtTime(0.0001, start)
-      gain.gain.exponentialRampToValueAtTime(g, start + 0.01)
+      gain.gain.exponentialRampToValueAtTime(g, start + 0.006)
       gain.gain.exponentialRampToValueAtTime(0.0001, start + d)
-      osc.connect(gain).connect(ctx!.destination)
+      osc.connect(gain).connect(out!)
+      osc.onended = () => gain.disconnect()
       osc.start(start)
       osc.stop(start + d + 0.02)
     })
+    clearTimeout(sleep)
+    sleep = setTimeout(() => void ctx?.suspend().catch(() => undefined), IDLE_MS)
   } catch {
     /* audio unavailable */
   }

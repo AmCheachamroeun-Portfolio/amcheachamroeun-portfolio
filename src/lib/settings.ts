@@ -93,9 +93,9 @@ osReduced.addEventListener('change', () => {
 })
 applyToDocument(state)
 
-const subscribe = (l: () => void) => {
+export const subscribeSettings = (l: () => void) => {
   listeners.add(l)
-  return () => listeners.delete(l)
+  return () => void listeners.delete(l)
 }
 export const getSettings = () => state
-export const useSettings = () => useSyncExternalStore(subscribe, getSettings, () => DEFAULTS)
+export const useSettings = () => useSyncExternalStore(subscribeSettings, getSettings, () => DEFAULTS)

@@ -62,10 +62,13 @@ class GhError extends Error {
   }
 }
 
+/** A stalled request ends up in the normal error state instead of loading for ever. */
+const timeout = () => AbortSignal.timeout?.(12_000)
+
 async function get<T>(path: string): Promise<T> {
   let res: Response
   try {
-    res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' } })
+    res = await fetch(API + path, { headers: { Accept: 'application/vnd.github+json' }, signal: timeout() })
   } catch {
     throw new GhError('network')
   }
@@ -116,7 +119,7 @@ function eventDays(raw: any[]): GhDay[] {
 async function calendarDays(): Promise<GhDay[] | null> {
   if (!githubConfig.contributionsUrl) return null
   try {
-    const res = await fetch(githubConfig.contributionsUrl)
+    const res = await fetch(githubConfig.contributionsUrl, { signal: timeout() })
     if (!res.ok) return null
     const json = (await res.json()) as { contributions?: { date: string; count: number }[] }
     const list = json.contributions

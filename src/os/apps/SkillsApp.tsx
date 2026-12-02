@@ -54,7 +54,7 @@ export default function SkillsApp() {
           </button>
           {PROFICIENCY_LEVELS.map((l) => (
             <button key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)} className={chip(level === l)}>
-              {t(`skills.levels.${l}`)}
+              <span className="inline-block first-letter:uppercase">{t(`skills.levels.${l}`)}</span>
             </button>
           ))}
         </div>
@@ -63,7 +63,7 @@ export default function SkillsApp() {
       <div className="flex min-h-0 flex-1 flex-col @2xl:flex-row">
         <nav
           aria-label={t('os.skills.categories')}
-          className="flex shrink-0 gap-1 overflow-x-auto border-b border-card-border bg-bg-subtle/50 p-2 @2xl:w-52 @2xl:flex-col @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r"
+          className="sidebar-material flex shrink-0 gap-1 overflow-x-auto border-b border-card-border p-2 @2xl:w-52 @2xl:flex-col @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r"
         >
           <Eyebrow className="hidden px-2 pb-1 pt-1 @2xl:block">{t('os.skills.categories')}</Eyebrow>
           {[

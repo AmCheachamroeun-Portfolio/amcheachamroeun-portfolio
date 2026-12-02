@@ -21,12 +21,12 @@ export const DesktopIcon = memo(function DesktopIcon({ def, active }: Props) {
       aria-label={name}
       aria-current={active ? 'page' : undefined}
       className={`tip tip-r group relative flex w-[104px] flex-col items-center gap-1 rounded-xl px-1.5 pb-1 pt-1.5 [@media(max-height:1000px)]:gap-0.5 [@media(max-height:1000px)]:pb-0.5 [@media(max-height:1000px)]:pt-1 text-center outline-none transition-[background-color,scale] duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-neon ${
-        active ? 'bg-warm/12 ring-1 ring-warm/20' : 'hover:bg-warm/8'
+        active ? 'bg-white/[0.11] shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]' : 'hover:bg-white/[0.07]'
       }`}
     >
       <span
-        className={`relative flex h-14 w-14 items-center justify-center rounded-[18px] [@media(max-height:1000px)]:h-12 [@media(max-height:1000px)]:w-12 [@media(max-height:1000px)]:rounded-2xl [@media(max-height:820px)]:h-9 [@media(max-height:820px)]:w-9 [@media(max-height:820px)]:rounded-xl border bg-gradient-to-b from-[#252a30] to-[#14171a] text-neon shadow-[0_8px_20px_-8px_rgba(0,0,0,0.9)] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:scale-110 group-active:scale-100 group-hover:border-neon/50 group-hover:shadow-[0_10px_28px_-8px_rgb(var(--neon-rgb)/0.35)] ${
-          active ? 'border-neon/60' : 'border-edge'
+        className={`app-tile relative h-14 w-14 rounded-[18px] [@media(max-height:1000px)]:h-12 [@media(max-height:1000px)]:w-12 [@media(max-height:1000px)]:rounded-2xl [@media(max-height:820px)]:h-9 [@media(max-height:820px)]:w-9 [@media(max-height:820px)]:rounded-xl group-hover:-translate-y-0.5 group-hover:scale-105 group-active:scale-100 group-hover:border-neon/45 ${
+          active ? '!border-neon/55' : ''
         }`}
       >
         <Icon

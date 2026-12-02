@@ -19,12 +19,13 @@ export function Workspace() {
       aria-label={notFound ? t('os.notFound.title') : t(`os.titles.${activeApp}`)}
       data-workspace
       style={{ bottom: TASKBAR_H + 12 }}
-      className="absolute right-3 top-3 left-[140px] overflow-hidden rounded-2xl border border-card-border bg-sheet text-fg shadow-window"
+      className="window-edge absolute right-3 top-3 left-[134px] overflow-hidden rounded-[22px] border border-card-border bg-sheet text-fg shadow-window"
     >
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           key={notFound ? '404' : activeApp}
           data-app-view={activeApp}
+          data-lang-fade
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -4 }}

@@ -60,17 +60,17 @@ function Dock({ active }: { active: AppId | null }) {
   const { t } = useTranslation()
   const { openApp, closeMobile } = useOSActions()
   const goHome = () => (history.state?.osApp ? history.back() : closeMobile())
-  const cell = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-[10.5px] font-medium transition-colors'
+  const cell = 'flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[10.5px] font-medium transition-[background-color,color,scale] duration-150 active:scale-95'
   return (
     <nav
       aria-label={t('os.mobile.dock')}
-      className="os-chrome glass-dark relative z-10 flex shrink-0 items-stretch gap-1 border-t border-edge px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 text-warm"
+      className="os-chrome glass-dark relative z-10 flex shrink-0 items-stretch gap-1 border-t border-white/[0.07] px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 text-warm"
     >
       <button
         type="button"
         onClick={goHome}
         aria-current={active === null ? 'page' : undefined}
-        className={`${cell} ${active === null ? 'text-neon' : 'text-warm/80'}`}
+        className={`${cell} ${active === null ? 'bg-white/[0.09] text-neon shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]' : 'text-warm/80'}`}
       >
         <House size={20} strokeWidth={1.8} />
         <span>{t('os.mobile.home')}</span>
@@ -84,7 +84,7 @@ function Dock({ active }: { active: AppId | null }) {
             type="button"
             onClick={() => openApp(id)}
             aria-current={on ? 'page' : undefined}
-            className={`${cell} ${on ? 'bg-neon/10 text-neon' : 'text-warm/80'}`}
+            className={`${cell} ${on ? 'bg-white/[0.09] text-neon shadow-[inset_0_1px_0_rgb(255_255_255/0.1)]' : 'text-warm/80'}`}
           >
             <Icon size={20} strokeWidth={1.8} />
             <span className="max-w-full truncate px-1">{t(`os.apps.${id}`)}</span>
@@ -113,8 +113,8 @@ export function MobileShell() {
       {/* home screen — inert (not focusable / not read out) while an app is open on top of it */}
       <div inert={mobileApp !== null} className="relative flex min-h-0 flex-1 flex-col">
         <StatusBar />
-        <div className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-          <section aria-labelledby="m-welcome" className="glass-dark mb-6 rounded-2xl border border-edge p-4 text-warm">
+        <div data-lang-fade className="relative z-0 min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+          <section aria-labelledby="m-welcome" className="glass-dark relative mb-6 rounded-[22px] border border-white/[0.08] p-4 text-warm">
             <h1 id="m-welcome" className="text-lg font-semibold leading-snug tracking-tight">
               {t('os.welcome.title')}
             </h1>
@@ -134,7 +134,7 @@ export function MobileShell() {
                     onClick={() => openApp(a.id)}
                     className="group flex w-full flex-col items-center gap-1.5 rounded-xl py-1 outline-none focus-visible:ring-2 focus-visible:ring-neon"
                   >
-                    <span className="flex h-14 w-14 items-center justify-center rounded-[18px] border border-edge bg-gradient-to-b from-[#252a30] to-[#14171a] text-neon shadow-[0_8px_20px_-8px_rgba(0,0,0,0.9)] transition-transform group-active:scale-90">
+                    <span className="app-tile h-14 w-14 rounded-[18px] group-active:scale-90">
                       <Icon size={26} strokeWidth={1.6} />
                     </span>
                     <span className="line-clamp-2 w-full break-words px-0.5 text-center text-[11.5px] font-medium leading-tight text-warm">
@@ -186,7 +186,7 @@ export function MobileShell() {
                 <Search size={18} />
               </button>
             </header>
-            <div className="relative min-h-0 flex-1">
+            <div data-lang-fade className="relative min-h-0 flex-1">
               <AppView id={mobileApp} />
             </div>
             <Dock active={mobileApp} />

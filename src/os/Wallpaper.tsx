@@ -1,12 +1,148 @@
-import { useMemo } from 'react'
+import { useId, useState } from 'react'
 import { useSettings, type Wallpaper as WallpaperId } from '../lib/settings'
 
 /**
- * Desktop wallpapers — pure CSS + inline SVG (a few KB, no image download, no animation).
- * They are painted in the accent colour (--neon-rgb) at low opacity so content stays readable,
- * and they stay dark in both themes, like a real OS wallpaper.
+ * Desktop wallpapers — one static SVG each (a few KB; no image download, filter, animation or WebGL).
+ * Each is composed on a 1600×900 canvas and cropped to fill, so a Settings preview is an exact miniature and a
+ * phone shows the middle of the same scene. The visitor's accent colour (--neon-rgb) appears as one source of light.
+ * They stay dark in both themes, like an OS wallpaper, with a slight lift in the light theme.
  */
-const A = (o: number) => `rgb(var(--neon-rgb) / ${o})`
+const accent = 'rgb(var(--neon-rgb))'
+const hair = { vectorEffect: 'non-scaling-stroke' } as const
+
+type SceneProps = { id: string }
+
+const Fill = ({ fill }: { fill: string }) => <rect width="1600" height="900" fill={fill} />
+
+type Stop = [offset: number, color: string, opacity?: number]
+const stops = (list: Stop[]) => list.map(([offset, color, opacity = 1]) => <stop key={offset} offset={offset} stopColor={color} stopOpacity={opacity} />)
+
+const Linear = ({ id, to = [0, 1], list }: { id: string; to?: [number, number]; list: Stop[] }) => (
+  <linearGradient id={id} x1="0" y1="0" x2={to[0]} y2={to[1]}>
+    {stops(list)}
+  </linearGradient>
+)
+
+/** A soft pool of light, positioned in canvas units. */
+const Light = ({ id, cx, cy, rx, ry, color, strength }: { id: string; cx: number; cy: number; rx: number; ry: number; color: string; strength: number }) => (
+  <>
+    <radialGradient id={id}>
+      {stops([
+        [0, color, strength],
+        [0.45, color, strength * 0.4],
+        [1, color, 0],
+      ])}
+    </radialGradient>
+    <ellipse cx={cx} cy={cy} rx={rx} ry={ry} fill={`url(#${id})`} />
+  </>
+)
+
+/* ── graphite: a fine grid under a soft top light, with one titanium horizon ── */
+function Graphite({ id }: SceneProps) {
+  return (
+    <>
+      <defs>
+        <Linear id={`${id}base`} list={[[0, '#1d2025'], [0.55, '#121418'], [1, '#08090b']]} />
+        <pattern id={`${id}grid`} width="56" height="56" patternUnits="userSpaceOnUse">
+          <path d="M56 0H0V56" fill="none" stroke="#fff" strokeOpacity="0.07" strokeWidth="1" />
+        </pattern>
+        <radialGradient id={`${id}fade`} gradientUnits="userSpaceOnUse" cx="860" cy="260" r="760">
+          {stops([[0, '#fff'], [1, '#000']])}
+        </radialGradient>
+        <mask id={`${id}mask`}>
+          <Fill fill={`url(#${id}fade)`} />
+        </mask>
+        <Linear id={`${id}planet`} list={[[0, '#191c21'], [0.6, '#0b0c0f'], [1, '#07080a']]} />
+        <Linear id={`${id}rim`} to={[1, 0]} list={[[0, '#fff', 0], [0.5, '#fff', 0.34], [1, '#fff', 0.04]]} />
+        <linearGradient id={`${id}spark`} gradientUnits="userSpaceOnUse" x1="860" y1="0" x2="1540" y2="0">
+          {stops([[0, accent, 0], [0.62, accent, 0.95], [1, accent, 0]])}
+        </linearGradient>
+      </defs>
+      <Fill fill={`url(#${id}base)`} />
+      <Light id={`${id}top`} cx={940} cy={-90} rx={880} ry={560} color="#d9e0ea" strength={0.17} />
+      <rect width="1600" height="900" fill={`url(#${id}grid)`} mask={`url(#${id}mask)`} />
+      <Light id={`${id}glow`} cx={1210} cy={650} rx={640} ry={270} color={accent} strength={0.2} />
+      <circle cx="760" cy="2090" r="1480" fill={`url(#${id}planet)`} />
+      <circle cx="760" cy="2090" r="1480" fill="none" stroke={`url(#${id}rim)`} strokeWidth="1.2" {...hair} />
+      <path d="M860 613.4 A1480 1480 0 0 1 1540 818" fill="none" stroke={`url(#${id}spark)`} strokeWidth="1.8" {...hair} />
+    </>
+  )
+}
+
+/* ── ridgeline: layered mountains at dusk, the accent colour on the horizon ── */
+function ridge(base: number, height: number, period: number, seed: number) {
+  const pts: string[] = []
+  for (let x = -40; x <= 1640; x += 20) {
+    const peak = Math.pow(1 - Math.abs(Math.sin(x / period + seed)), 1.35)
+    const y = base - height * (0.72 * peak + 0.2 * Math.sin(x / (period * 0.43) + seed * 2.1) + 0.08 * Math.sin(x / (period * 0.17) + seed * 3.7))
+    pts.push(`${x} ${y.toFixed(1)}`)
+  }
+  return `M${pts.join(' L')}`
+}
+const ridges = [
+  { line: ridge(640, 190, 240, 0.9), top: '#2b333f', bottom: '#1b212a', rim: 0.16 },
+  { line: ridge(716, 150, 190, 2.4), top: '#1d232c', bottom: '#12161c', rim: 0.11 },
+  { line: ridge(806, 128, 270, 4.1), top: '#12161c', bottom: '#0b0e12', rim: 0.08 },
+  { line: ridge(884, 86, 160, 5.6), top: '#0a0c10', bottom: '#060709', rim: 0.05 },
+]
+
+function Ridgeline({ id }: SceneProps) {
+  return (
+    <>
+      <defs>
+        <Linear id={`${id}sky`} list={[[0, '#06080d'], [0.45, '#111722'], [0.72, '#27303d'], [1, '#27303d']]} />
+        {ridges.map((r, i) => (
+          <Linear key={i} id={`${id}r${i}`} list={[[0, r.top], [1, r.bottom]]} />
+        ))}
+        <Linear id={`${id}mist`} list={[[0, '#aebbd0', 0], [0.6, '#aebbd0', 0.075], [1, '#aebbd0', 0]]} />
+      </defs>
+      <Fill fill={`url(#${id}sky)`} />
+      <Light id={`${id}sun`} cx={930} cy={560} rx={760} ry={300} color={accent} strength={0.3} />
+      <Light id={`${id}core`} cx={930} cy={570} rx={330} ry={96} color={accent} strength={0.34} />
+      {ridges.map((r, i) => (
+        <g key={i}>
+          <path d={`${r.line} V900 H-40Z`} fill={`url(#${id}r${i})`} />
+          <path d={r.line} fill="none" stroke="#e8eef8" strokeOpacity={r.rim} strokeWidth="1" {...hair} />
+          {i < 3 && <rect y={610 + i * 86} width="1600" height="130" fill={`url(#${id}mist)`} />}
+        </g>
+      ))}
+    </>
+  )
+}
+
+/* ── titanium: brushed planes, edge highlights and one fold of accent light ── */
+function Titanium({ id }: SceneProps) {
+  return (
+    <>
+      <defs>
+        <Linear id={`${id}base`} to={[1, 1]} list={[[0, '#1b1d21'], [1, '#08090b']]} />
+        <Linear id={`${id}a`} to={[1, 0.6]} list={[[0, '#4a4e56'], [0.35, '#2a2d33'], [1, '#131519']]} />
+        <Linear id={`${id}b`} to={[0.9, 1]} list={[[0, '#62666e'], [0.28, '#34373e'], [0.8, '#17191d']]} />
+        <Linear id={`${id}c`} to={[1, 1]} list={[[0, '#2c2f35'], [1, '#0c0d10']]} />
+        <Linear id={`${id}edge`} list={[[0, '#fff', 0.55], [0.55, '#fff', 0.14], [1, '#fff', 0]]} />
+        <linearGradient id={`${id}fold`} gradientUnits="userSpaceOnUse" x1="1330" y1="0" x2="760" y2="900">
+          {stops([[0, accent, 0], [0.55, accent, 1], [1, accent, 0]])}
+        </linearGradient>
+        <pattern id={`${id}brush`} width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(32)">
+          <rect width="1.4" height="5" fill="#fff" fillOpacity="0.022" />
+        </pattern>
+      </defs>
+      <Fill fill={`url(#${id}base)`} />
+      <path d="M430 -20 H1120 L520 920 H-20 V680Z" fill={`url(#${id}c)`} />
+      <path d="M430 -20 L-20 680" fill="none" stroke={`url(#${id}edge)`} strokeOpacity="0.45" {...hair} />
+      <path d="M930 -20 H1620 V300 L1080 920 H420Z" fill={`url(#${id}a)`} />
+      <path d="M930 -20 L420 920" fill="none" stroke={`url(#${id}edge)`} {...hair} />
+      <Light id={`${id}spill`} cx={1060} cy={500} rx={400} ry={470} color={accent} strength={0.17} />
+      <path d="M1330 -20 H1620 V920 H760Z" fill={`url(#${id}b)`} />
+      <path d="M1334 -20 L760 920" fill="none" stroke={`url(#${id}fold)`} strokeWidth="2.2" {...hair} />
+      <path d="M1620 300 L1080 920" fill="none" stroke={`url(#${id}edge)`} strokeOpacity="0.4" {...hair} />
+      <Fill fill={`url(#${id}brush)`} />
+      <Light id={`${id}top`} cx={1180} cy={-60} rx={620} ry={380} color="#eef2f8" strength={0.13} />
+    </>
+  )
+}
+
+/* ── midnight: blue contour lines, one of them lit ── */
 
 /** A wavy contour line, generated deterministically so it never changes between renders. */
 function contour(cx: number, cy: number, rx: number, ry: number, seed: number) {
@@ -19,143 +155,62 @@ function contour(cx: number, cy: number, rx: number, ry: number, seed: number) {
   }
   return pts.join(' ') + 'Z'
 }
+const rings = [
+  ...[60, 112, 170, 232, 300, 374, 454, 540, 634].map((r, i) => ({ d: contour(1150, 340, r * 1.28, r * 0.82, 1 + i * 0.3), o: 0.4 - i * 0.03, lit: i === 3 })),
+  ...[50, 100, 160, 228, 306, 392].map((r, i) => ({ d: contour(250, 790, r * 1.2, r * 0.76, 3 + i * 0.45), o: 0.3 - i * 0.035, lit: false })),
+]
 
-function Grid() {
+function Midnight({ id }: SceneProps) {
   return (
     <>
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(60% 55% at 85% 8%, ${A(0.14)}, transparent 62%), radial-gradient(55% 60% at 8% 100%, ${A(0.1)}, transparent 60%)`,
-        }}
-      />
-      <div className="grid-bg absolute inset-0 opacity-80 [--grid-line:rgba(245,245,233,0.035)] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_85%)]" />
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g style={{ stroke: 'var(--neon)' }} strokeWidth="1.2">
-          <rect x="1010" y="-120" width="520" height="520" rx="64" transform="rotate(18 1270 140)" opacity="0.1" />
-          <rect x="1090" y="-60" width="380" height="380" rx="48" transform="rotate(18 1280 130)" opacity="0.07" />
-          <circle cx="1440" cy="780" r="260" opacity="0.07" />
-          <circle cx="1440" cy="780" r="170" opacity="0.06" />
-        </g>
-        <g stroke="#F5F5E9" strokeWidth="1" opacity="0.07">
-          <path d="M-40 640 L360 300 L760 640" />
-          <path d="M-40 700 L360 360 L760 700" />
-        </g>
-        <path d="M0 820 C 300 740, 520 880, 900 790 S 1400 720, 1600 780" style={{ stroke: 'var(--neon)' }} strokeWidth="1" opacity="0.12" />
-      </svg>
+      <defs>
+        <Linear id={`${id}base`} to={[0.4, 1]} list={[[0, '#0c1430'], [0.55, '#080d1f'], [1, '#04060e']]} />
+      </defs>
+      <Fill fill={`url(#${id}base)`} />
+      <Light id={`${id}blue`} cx={1150} cy={330} rx={820} ry={580} color="#2c4fa8" strength={0.46} />
+      <Light id={`${id}low`} cx={210} cy={880} rx={620} ry={380} color="#1f3a80" strength={0.34} />
+      <Light id={`${id}glow`} cx={1150} cy={340} rx={380} ry={250} color={accent} strength={0.11} />
+      <g fill="none" strokeWidth="1">
+        {rings.map((r, i) => (
+          <path key={i} d={r.d} stroke={r.lit ? accent : '#a9c0f5'} strokeOpacity={r.lit ? 0.75 : r.o} strokeWidth={r.lit ? 1.6 : 1} {...hair} />
+        ))}
+      </g>
     </>
   )
 }
 
-function Wave() {
-  const layers = [0, 1, 2, 3, 4, 5, 6]
-  return (
-    <>
-      <div
-        className="absolute inset-0"
-        style={{
-          background: `radial-gradient(70% 60% at 50% 100%, ${A(0.16)}, transparent 65%), radial-gradient(45% 45% at 90% 0%, ${A(0.08)}, transparent 60%)`,
-        }}
-      />
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <defs>
-          <linearGradient id="wv" x1="0" x2="1">
-            <stop offset="0" stopColor="rgb(var(--neon-rgb))" stopOpacity="0" />
-            <stop offset="0.5" stopColor="rgb(var(--neon-rgb))" stopOpacity="1" />
-            <stop offset="1" stopColor="rgb(var(--neon-rgb))" stopOpacity="0.05" />
-          </linearGradient>
-        </defs>
-        {layers.map((i) => {
-          const y = 470 + i * 46
-          const amp = 70 - i * 6
-          return (
-            <path
-              key={i}
-              d={`M-40 ${y} C 260 ${y - amp}, 520 ${y + amp}, 800 ${y} S 1340 ${y - amp}, 1640 ${y + amp * 0.4}`}
-              stroke="url(#wv)"
-              strokeWidth={i === 2 ? 2.2 : 1.1}
-              opacity={0.42 - i * 0.035}
-            />
-          )
-        })}
-        <path d="M-40 560 C 260 490, 520 630, 800 560 S 1340 490, 1640 580 L1640 900 L-40 900Z" fill="rgb(var(--neon-rgb))" opacity="0.035" />
-      </svg>
-    </>
-  )
-}
-
-function Geometric() {
-  return (
-    <>
-      <div className="absolute inset-0" style={{ background: `radial-gradient(50% 55% at 78% 30%, ${A(0.1)}, transparent 65%)` }} />
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g stroke="#F5F5E9" strokeWidth="1" opacity="0.09">
-          <path d="M1600 0 L1180 520 L1600 900" />
-          <path d="M1180 520 L760 0" />
-          <path d="M1180 520 L900 900" />
-          <path d="M0 360 L420 900" />
-          <path d="M0 120 L520 0" />
-        </g>
-        <g fill="rgb(var(--neon-rgb))">
-          <path d="M1600 0 L1180 520 L1600 900Z" opacity="0.045" />
-          <path d="M1180 520 L760 0 L1600 0Z" opacity="0.03" />
-          <path d="M0 360 L420 900 L0 900Z" opacity="0.04" />
-        </g>
-        <g style={{ stroke: 'var(--neon)' }} strokeWidth="1.2" opacity="0.2">
-          <path d="M1180 520 L1310 360 L1440 520 L1310 680Z" />
-          <path d="M1310 440 L1370 520 L1310 600 L1250 520Z" opacity="0.7" />
-          <path d="M120 760 L200 680 L280 760Z" />
-        </g>
-        <g fill="rgb(var(--neon-rgb))" opacity="0.4">
-          <circle cx="1180" cy="520" r="3" />
-          <circle cx="1440" cy="520" r="3" />
-          <circle cx="420" cy="900" r="3" />
-        </g>
-      </svg>
-    </>
-  )
-}
-
-function Topo() {
-  const rings = useMemo(
-    () => [
-      ...[60, 120, 190, 270, 360, 460, 570].map((r, i) => ({ d: contour(1180, 330, r * 1.25, r * 0.8, 1 + i * 0.35), o: 0.3 - i * 0.025 })),
-      ...[50, 110, 180, 260, 350].map((r, i) => ({ d: contour(260, 760, r * 1.2, r * 0.75, 3 + i * 0.5), o: 0.26 - i * 0.03 })),
-    ],
-    [],
-  )
-  return (
-    <>
-      <div className="absolute inset-0" style={{ background: `radial-gradient(55% 55% at 74% 34%, ${A(0.06)}, transparent 70%)` }} />
-      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" fill="none">
-        <g style={{ stroke: 'var(--neon)' }} strokeWidth="1">
-          {rings.map((r, i) => (
-            <path key={i} d={r.d} opacity={r.o} />
-          ))}
-        </g>
-      </svg>
-    </>
-  )
-}
-
-const scenes: Record<WallpaperId, () => React.JSX.Element> = { grid: Grid, wave: Wave, geometric: Geometric, topo: Topo }
+/* the ids are the ones saved in visitors' settings */
+const scenes: Record<WallpaperId, (p: SceneProps) => React.JSX.Element> = { grid: Graphite, wave: Ridgeline, geometric: Titanium, topo: Midnight }
 
 /** The artwork on its own — also used for the preview thumbnails in Settings. */
-export function WallpaperArt({ id, boost = false }: { id: WallpaperId; boost?: boolean }) {
+export function WallpaperArt({ id }: { id: WallpaperId }) {
   const Scene = scenes[id]
+  const uid = `wp${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   return (
-    <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden bg-graphite">
-      {/* thumbnails are brightened so the previews read clearly at small size */}
-      <div className="absolute inset-0" style={boost ? { filter: 'brightness(2.6) saturate(1.2)' } : undefined}>
-        <Scene />
-      </div>
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_50%,rgba(0,0,0,0.5)_100%)]" />
+    <div aria-hidden="true" data-wallpaper-art={id} className="pointer-events-none absolute inset-0 overflow-hidden bg-graphite">
+      <svg className="absolute inset-0 h-full w-full" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <Scene id={uid} />
+      </svg>
+      {/* calmer edges, a touch darker down the icon column */}
+      <div className="absolute inset-0 bg-[linear-gradient(90deg,rgb(0_0_0/0.3),transparent_22%),radial-gradient(ellipse_at_center,transparent_55%,rgb(0_0_0/0.42)_100%)]" />
+      <div className="absolute inset-0 bg-[rgb(196_208_228/0.07)] dark:bg-transparent" />
     </div>
   )
 }
 
-/** The desktop background, following the visitor's choice in Settings. */
+/** The desktop background, following the visitor's choice in Settings; changing it crossfades. */
 export function Wallpaper() {
   const { wallpaper } = useSettings()
-  return <WallpaperArt id={wallpaper} />
+  const [layers, setLayers] = useState<WallpaperId[]>([wallpaper])
+  if (layers[layers.length - 1] !== wallpaper) setLayers([layers[layers.length - 1], wallpaper])
+
+  return layers.map((id, i) => (
+    <div
+      key={id}
+      className={`pointer-events-none absolute inset-0 ${i > 0 ? 'animate-crossfade' : ''}`}
+      onAnimationEnd={(e) => e.target === e.currentTarget && setLayers((l) => l.slice(-1))}
+    >
+      <WallpaperArt id={id} />
+    </div>
+  ))
 }

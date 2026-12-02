@@ -1,46 +1,61 @@
 /**
- * Voice narration engines. The bio is read aloud by, in order of preference:
- *   1. a native browser voice for the page language (Web Speech API),
- *   2. a pre-recorded file you drop in `public/audio/about-<lang>.mp3` (en | km | zh-CN),
- *   3. an online text-to-speech fallback (used for Khmer, which most browsers have no voice for).
- * Every engine streams progress (0–1) so the waveform can follow the voice.
+ * Voice narration of the About Me introduction. Sources, best first:
+ *   1. a pre-recorded file, public/audio/about-<lang>.mp3 (en | km | zh-CN): real duration, seeking and waveform,
+ *   2. a voice installed in the visitor's browser (Web Speech API): no duration or seeking exists, so none is shown,
+ *   3. a recording that public/audio/narration.json marks as `outdated`: better than silence, and labelled as such.
+ * Nothing is sent to a third-party speech service.
  */
+import { setNarrating } from './audioFocus'
 
-export type NarrationStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'unavailable'
+export type NarrationStatus = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error'
 
-export type NarrationHooks = {
-  onStart: () => void
-  onProgress: (p: number) => void
-  onEnd: () => void
-  onError: () => void
+export const RATES = [0.75, 1, 1.25, 1.5] as const
+export type Rate = (typeof RATES)[number]
+
+export type Recording = { url: string; outdated: boolean; starts: number[] | null }
+export type NarrationSource = { kind: 'recorded'; recording: Recording } | { kind: 'speech'; voice: SpeechSynthesisVoice }
+
+export type NarrationState = {
+  status: NarrationStatus
+  /** seconds into the recording (recorded audio only) */
+  time: number
+  /** length of the recording in seconds, once the browser knows it */
+  duration: number | null
+  /** index of the paragraph being read, only when its timing is really known */
+  paragraph: number | null
+  /** device voice only: share of each paragraph already spoken (0–1) */
+  spoken: number[]
 }
 
-export type Engine = {
-  start: () => void
+export type Narrator = {
+  play: () => void
   pause: () => void
-  resume: () => void
   stop: () => void
+  restart: () => void
+  /** recorded audio only */
+  seek: (seconds: number) => void
+  setRate: (rate: Rate) => void
+  /** current position in seconds, for smooth drawing (recorded audio only) */
+  position: () => number
+  destroy: () => void
 }
 
-/** UI language → BCP-47 tag used for voice lookup and online TTS */
-const speechLang: Record<string, string> = {
-  en: 'en',
-  km: 'km',
-  'zh-CN': 'zh-CN',
-}
-/** rough speaking speed (characters / second), only used when a voice reports no word boundaries */
-const charsPerSecond: Record<string, number> = { en: 14, km: 10, 'zh-CN': 4.5 }
+export const initialState: NarrationState = { status: 'idle', time: 0, duration: null, paragraph: null, spoken: [] }
 
-/** Text to read: the bio paragraphs, without [BRACKETED PLACEHOLDERS] still waiting to be filled in. */
-export function narrationText(paragraphs: string[]) {
-  return paragraphs
-    .map((p) => p.replace(/\[[^\]]*\]/g, '').trim())
-    .filter(Boolean)
-    .join(' ')
+/* ── text ── */
+
+/** A paragraph as it should be spoken: no [BRACKETED PLACEHOLDERS], and dashes become a natural pause. */
+export function speakable(paragraph: string) {
+  return paragraph
+    .replace(/\[[^\]]*\]/g, '')
+    .replace(/\s*——\s*/g, '，')
+    .replace(/\s+[—–]\s+/g, ', ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
-/** Split into sentence-sized chunks (long utterances get cut off by some browsers, and online TTS has a length limit). */
-export function chunkText(text: string, max = 170) {
+/** Split into sentence-sized chunks (some browsers silently cut long utterances off). */
+export function chunkText(text: string, max = 200) {
   // sentence ends: CJK stops anywhere, Latin / Khmer stops only before a space (so "Next.js" stays whole)
   const sentences = text.split(/(?<=[。！？])|(?<=[.!?។])\s+/).filter(Boolean)
   const pieces: string[] = []
@@ -63,13 +78,45 @@ export function chunkText(text: string, max = 170) {
   return chunks
 }
 
-/* ── 1. native browser voices ── */
+export type Segment = { text: string; paragraph: number }
 
-const synth = typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null
-/** keep a reference — some browsers garbage-collect an utterance before its end event fires */
-const alive = new Set<SpeechSynthesisUtterance>()
+/** Chunks that remember which paragraph they came from, so the reader can be followed on screen. */
+export const speechSegments = (paragraphs: string[], max = 200): Segment[] =>
+  paragraphs.flatMap((p, paragraph) => chunkText(speakable(p), max).map((text) => ({ text, paragraph })))
 
-function voicesReady(): Promise<SpeechSynthesisVoice[]> {
+export function formatTime(seconds: number) {
+  const s = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
+
+/* ── choosing a voice ── */
+
+/** macOS joke and legacy voices: technically English or Chinese, but not something to introduce a person with */
+const NOVELTY = /^(albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|eddy|flo|fred|good news|grandma|grandpa|hysterical|jester|junior|kathy|organ|pipe organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox)\b/i
+
+/** Best installed voice for a language: natural / enhanced ones first, then the matching region. */
+export function pickVoice<V extends Pick<SpeechSynthesisVoice, 'name' | 'lang' | 'default'>>(voices: V[], lang: string): V | null {
+  const base = lang.split('-')[0].toLowerCase()
+  const tag = (v: V) => v.lang.toLowerCase().replace('_', '-')
+  let matches = voices.filter((v) => {
+    const l = tag(v)
+    return l === lang.toLowerCase() || l.startsWith(base + '-') || l === base || (base === 'zh' && l.startsWith('cmn'))
+  })
+  // Cantonese and Taiwanese voices are not Mandarin for a zh-CN site
+  if (base === 'zh') matches = matches.filter((v) => !/yue|hk|zh-tw|taiwan|cantonese/i.test(`${v.lang} ${v.name}`))
+  const serious = matches.filter((v) => !NOVELTY.test(v.name))
+  const score = (v: V) =>
+    (/natural|neural|premium|enhanced/i.test(v.name) ? 8 : /siri/i.test(v.name) ? 6 : /google|online/i.test(v.name) ? 5 : 0) +
+    (tag(v) === lang.toLowerCase() || (base === 'en' && /^en-(us|gb)$/.test(tag(v))) ? 2 : 0) +
+    (v.default ? 1 : 0)
+  return [...(serious.length ? serious : matches)].sort((a, b) => score(b) - score(a))[0] ?? null
+}
+
+const synthesis = () => (typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null)
+
+/** Browsers fill the voice list asynchronously; wait briefly for it. */
+export function voicesReady(): Promise<SpeechSynthesisVoice[]> {
+  const synth = synthesis()
   return new Promise((resolve) => {
     if (!synth) return resolve([])
     const have = synth.getVoices()
@@ -79,195 +126,365 @@ function voicesReady(): Promise<SpeechSynthesisVoice[]> {
       clearTimeout(timer)
       resolve(synth.getVoices())
     }
-    const timer = setTimeout(done, 1000)
+    const timer = setTimeout(done, 1200)
     synth.addEventListener('voiceschanged', done)
   })
 }
 
-/** Best installed voice for a language: prefers natural / neural / online ones, then region match. */
-function pickVoice(voices: SpeechSynthesisVoice[], lang: string) {
-  const base = lang.split('-')[0].toLowerCase()
-  const matches = voices.filter((v) => {
-    const l = v.lang.toLowerCase().replace('_', '-')
-    return l === lang.toLowerCase() || l.startsWith(base + '-') || l === base || (base === 'zh' && l.startsWith('cmn'))
-  })
-  // Cantonese / Taiwanese voices are not Mandarin for a zh-CN site
-  const usable = base === 'zh' ? matches.filter((v) => !/yue|hk|zh-tw|tw/i.test(v.lang + v.name)) : matches
-  const score = (v: SpeechSynthesisVoice) =>
-    (/natural|neural|online|premium|enhanced|google/i.test(v.name) ? 4 : 0) +
-    (v.lang.toLowerCase().replace('_', '-') === lang.toLowerCase() || (base === 'en' && /en-(us|gb)/i.test(v.lang)) ? 2 : 0) +
-    (v.default ? 1 : 0)
-  return usable.sort((a, b) => score(b) - score(a))[0] ?? null
+/* ── pre-recorded files ── */
+
+/** One entry of public/audio/narration.json → what is known about the recording of a language. */
+export function readManifestEntry(entry: unknown, paragraphs: number): Pick<Recording, 'outdated' | 'starts'> & { version: string } {
+  const o = (entry && typeof entry === 'object' ? entry : {}) as { outdated?: unknown; paragraphStarts?: unknown; version?: unknown }
+  const outdated = o.outdated === true
+  const s = o.paragraphStarts
+  const valid =
+    Array.isArray(s) && s.length === paragraphs && s.every((x, i) => typeof x === 'number' && Number.isFinite(x) && x >= 0 && (i === 0 || x > (s[i - 1] as number)))
+  // timings written for different words would highlight the wrong paragraph
+  const version = typeof o.version === 'string' || typeof o.version === 'number' ? String(o.version) : ''
+  return { outdated, starts: valid && !outdated ? (s as number[]) : null, version }
 }
 
-function speechEngine(chunks: string[], voice: SpeechSynthesisVoice, lang: string, hooks: NarrationHooks): Engine {
-  const total = chunks.reduce((n, c) => n + c.length, 0)
-  const cps = charsPerSecond[lang] ?? 12
-  let index = 0
-  let before = 0 // characters in finished chunks
-  let gen = 0
-  let paused = false
-  let sawBoundary = false
-  let elapsed = 0
-  let timer: ReturnType<typeof setInterval> | undefined
+/** The paragraph being read at `time`, given where each one starts. */
+export function paragraphAt(starts: number[], time: number) {
+  let at: number | null = null
+  for (let i = 0; i < starts.length; i++) if (time + 0.05 >= starts[i]) at = i
+  return at
+}
 
-  const stopTimer = () => clearInterval(timer)
+const base = () => `${import.meta.env.BASE_URL}audio/`
+const recordings = new Map<string, Recording | null>()
 
-  const speak = () => {
-    const token = gen
-    const text = chunks[index]
-    const u = new SpeechSynthesisUtterance(text)
-    u.voice = voice
-    u.lang = voice.lang
-    u.rate = 0.98
-    sawBoundary = false
-    elapsed = 0
-    u.onboundary = (e) => {
-      if (token !== gen) return
-      sawBoundary = true
-      hooks.onProgress(Math.min(0.99, (before + e.charIndex) / total))
+/** Is there a recording for this language? Only definite answers are cached, so a network hiccup can be retried. */
+export async function findRecording(lang: string, paragraphs: number): Promise<Recording | null> {
+  const known = recordings.get(lang)
+  if (known !== undefined) return known
+  const url = `${base()}about-${lang}.mp3`
+  try {
+    const head = await fetch(url, { method: 'HEAD' })
+    // dev servers answer 200 + the app's HTML for a missing file, so check the type
+    if (!head.ok || !(head.headers.get('content-type') ?? '').startsWith('audio')) {
+      if (head.status < 500) recordings.set(lang, null)
+      return null
     }
-    u.onend = () => {
-      alive.delete(u)
-      if (token !== gen) return
-      before += text.length
-      index += 1
-      if (index < chunks.length) speak()
-      else {
-        stopTimer()
-        hooks.onEnd()
-      }
-    }
-    u.onerror = (e) => {
-      if (token !== gen || e.error === 'canceled' || e.error === 'interrupted') return
-      stopTimer()
-      hooks.onError()
-    }
-    alive.add(u)
-    synth!.speak(u)
+  } catch {
+    return null
   }
+  const manifest = await fetch(`${base()}narration.json`)
+    .then((r) => (r.ok ? (r.json() as Promise<Record<string, unknown>>) : null))
+    .catch(() => null)
+  const { version, ...about } = readManifestEntry(manifest?.[lang], paragraphs)
+  // a new `version` in the manifest gets past the week-long browser cache of a replaced file
+  const found = { url: version ? `${url}?v=${encodeURIComponent(version)}` : url, ...about }
+  recordings.set(lang, found)
+  return found
+}
 
+export function chooseSource(recording: Recording | null, voice: SpeechSynthesisVoice | null): NarrationSource | null {
+  if (recording && !recording.outdated) return { kind: 'recorded', recording }
+  if (voice) return { kind: 'speech', voice }
+  return recording ? { kind: 'recorded', recording } : null
+}
+
+export async function findSources(lang: string, paragraphs: number) {
+  const [recording, voices] = await Promise.all([findRecording(lang, paragraphs), voicesReady()])
+  return { recording, voice: pickVoice(voices, lang) }
+}
+
+/* ── playback ── */
+
+/** only one narration can ever be audible */
+let active: Narrator | null = null
+
+function channel(onState: (s: NarrationState) => void, first: NarrationState) {
+  let state = first
+  let me: Narrator | null = null
   return {
-    start() {
-      gen += 1
-      synth!.cancel()
-      index = 0
-      before = 0
-      paused = false
-      hooks.onStart()
-      speak()
-      // voices that report no word boundaries still get a smooth, time-based progress estimate
-      timer = setInterval(() => {
-        if (paused || sawBoundary) return
-        elapsed += 0.12
-        const len = chunks[index]?.length ?? 0
-        hooks.onProgress(Math.min(0.99, (before + Math.min(len * 0.95, elapsed * cps)) / total))
-      }, 120)
+    get: () => state,
+    emit(patch: Partial<NarrationState>) {
+      state = { ...state, ...patch }
+      if (active === me) setNarrating(state.status === 'playing')
+      onState(state)
     },
-    pause() {
-      paused = true
-      synth!.pause()
+    bind(n: Narrator) {
+      me = n
     },
-    resume() {
-      paused = false
-      synth!.resume()
+    claim() {
+      if (active && active !== me) active.stop()
+      active = me
     },
-    stop() {
-      gen += 1
-      stopTimer()
-      synth!.cancel()
-      alive.clear()
+    release() {
+      if (active !== me) return
+      active = null
+      setNarrating(false)
     },
   }
 }
 
-/* ── 2 + 3. audio files: a pre-recorded track, or online text-to-speech chunks ── */
-
-type Track = { url: string; weight: number }
-
-function audioEngine(tracks: Track[], hooks: NarrationHooks): Engine {
-  const total = tracks.reduce((n, t) => n + t.weight, 0)
+export function createRecordedNarrator(recording: Recording, onState: (s: NarrationState) => void, rate: Rate): Narrator {
   const audio = new Audio()
-  audio.preload = 'auto'
-  audio.setAttribute('referrerpolicy', 'no-referrer')
-  let index = 0
-  let before = 0
-  let started = false
+  audio.preload = 'metadata'
+  audio.defaultPlaybackRate = rate
+  audio.playbackRate = rate
+  const ch = channel(onState, initialState)
+  const reading = (t: number) => (recording.starts ? paragraphAt(recording.starts, t) : null)
+  const busy = () => ch.get().status === 'playing' || ch.get().status === 'loading'
 
-  const load = () => {
-    audio.src = tracks[index].url
-    void audio.play().catch(() => hooks.onError())
+  const onDuration = () => Number.isFinite(audio.duration) && audio.duration > 0 && ch.emit({ duration: audio.duration })
+  audio.onloadedmetadata = onDuration
+  audio.ondurationchange = onDuration
+  audio.onplaying = () => ch.emit({ status: 'playing', time: audio.currentTime, paragraph: reading(audio.currentTime) })
+  audio.onwaiting = () => ch.get().status === 'playing' && ch.emit({ status: 'loading' })
+  // also covers pauses the page did not ask for (headphones removed, media keys, a phone call)
+  audio.onpause = () => {
+    if (busy() && !audio.ended) ch.emit({ status: 'paused', time: audio.currentTime })
   }
   audio.ontimeupdate = () => {
-    const d = audio.duration
-    if (!d || !isFinite(d)) return
-    hooks.onProgress(Math.min(0.99, (before + tracks[index].weight * (audio.currentTime / d)) / total))
+    if (busy() || ch.get().status === 'paused') ch.emit({ time: audio.currentTime, paragraph: reading(audio.currentTime) })
   }
-  audio.onplaying = () => {
-    if (started) return
-    started = true
-    hooks.onStart()
-  }
-  audio.onended = () => {
-    before += tracks[index].weight
-    index += 1
-    if (index < tracks.length) load()
-    else hooks.onEnd()
-  }
-  audio.onerror = () => hooks.onError()
+  audio.onended = () => ch.emit({ status: 'ended', time: audio.duration || audio.currentTime, paragraph: null })
+  audio.onerror = () => ch.emit({ status: 'error', paragraph: null })
+  audio.src = recording.url
 
-  return {
-    start() {
-      index = 0
-      before = 0
-      started = false
-      load()
+  const play = () => {
+    ch.claim()
+    if (ch.get().status === 'error') audio.load()
+    if (ch.get().status === 'ended') audio.currentTime = 0
+    ch.emit({ status: 'loading' })
+    audio.play().catch((e: Error) => {
+      if (e.name === 'AbortError') return // paused or replaced before it could start
+      // NotAllowedError: the browser wants a fresh tap
+      ch.emit({ status: e.name === 'NotAllowedError' ? 'paused' : 'error' })
+    })
+  }
+  const pause = () => {
+    if (!busy()) return
+    ch.emit({ status: 'paused', time: audio.currentTime })
+    audio.pause()
+  }
+  const stop = () => {
+    ch.emit({ status: 'idle', time: 0, paragraph: null })
+    audio.pause()
+    if (audio.readyState > 0) audio.currentTime = 0
+  }
+  const narrator: Narrator = {
+    play,
+    pause,
+    stop,
+    restart() {
+      stop()
+      play()
     },
-    pause: () => audio.pause(),
-    resume: () => void audio.play().catch(() => hooks.onError()),
-    stop() {
-      audio.onended = audio.onerror = audio.ontimeupdate = audio.onplaying = null
+    seek(seconds) {
+      const length = ch.get().duration
+      if (length === null) return
+      const t = Math.min(length, Math.max(0, seconds))
+      audio.currentTime = t
+      const status = ch.get().status
+      ch.emit({ time: t, status: status === 'ended' || status === 'idle' ? 'paused' : status, paragraph: reading(t) })
+    },
+    setRate(r) {
+      audio.defaultPlaybackRate = r
+      audio.playbackRate = r
+    },
+    position: () => audio.currentTime,
+    destroy() {
+      audio.onloadedmetadata = audio.ondurationchange = audio.onplaying = audio.onwaiting = audio.onpause = audio.ontimeupdate = audio.onended = audio.onerror = null
       audio.pause()
       audio.removeAttribute('src')
       audio.load()
+      ch.release()
     },
   }
+  ch.bind(narrator)
+  return narrator
 }
 
-const recordedCache = new Map<string, Promise<string | null>>()
+/** keep a reference — some browsers garbage-collect an utterance before its end event fires */
+const alive = new Set<SpeechSynthesisUtterance>()
+const PARAGRAPH_PAUSE = 340
+const START_TIMEOUT = 10_000
 
-/** Is there a pre-recorded narration for this language in /public/audio? (Vite answers 200 + HTML for missing files, so check the type.) */
-function recordedUrl(lang: string) {
-  const url = `${import.meta.env.BASE_URL}audio/about-${lang}.mp3`
-  if (!recordedCache.has(lang)) {
-    recordedCache.set(
-      lang,
-      fetch(url, { method: 'HEAD' })
-        .then((r) => (r.ok && (r.headers.get('content-type') ?? '').startsWith('audio') ? url : null))
-        .catch(() => null),
-    )
+export function createSpeechNarrator(segments: Segment[], paragraphs: number, voice: SpeechSynthesisVoice, onState: (s: NarrationState) => void, initialRate: Rate): Narrator {
+  const synth = synthesis()!
+  const totals = Array<number>(paragraphs).fill(0)
+  segments.forEach((s) => (totals[s.paragraph] += s.text.length))
+  const none = () => totals.map(() => 0)
+  const ch = channel(onState, { ...initialState, spoken: none() })
+
+  let index = 0
+  let offset = 0 // characters of the current segment already heard
+  let rate: number = initialRate
+  let generation = 0
+  let gap: ReturnType<typeof setTimeout> | undefined
+  let watchdog: ReturnType<typeof setTimeout> | undefined
+
+  const spokenNow = () => {
+    const done = none()
+    segments.forEach((s, i) => {
+      if (i < index) done[s.paragraph] += s.text.length
+      else if (i === index) done[s.paragraph] += offset
+    })
+    return done.map((n, i) => (totals[i] ? Math.min(1, n / totals[i]) : 0))
   }
-  return recordedCache.get(lang)!
+
+  /** silence whatever is queued; events from it are ignored from now on */
+  const hush = () => {
+    generation += 1
+    clearTimeout(gap)
+    clearTimeout(watchdog)
+    synth.cancel()
+    alive.clear()
+  }
+
+  const fail = () => {
+    hush()
+    ch.emit({ status: 'error', paragraph: null })
+  }
+
+  const speak = () => {
+    const token = generation
+    const segment = segments[index]
+    if (!segment) return fail()
+    const from = offset
+    const u = new SpeechSynthesisUtterance(segment.text.slice(from))
+    u.voice = voice
+    u.lang = voice.lang
+    u.rate = rate
+    u.onstart = () => {
+      if (token !== generation) return
+      clearTimeout(watchdog)
+      ch.emit({ status: 'playing', paragraph: segment.paragraph, spoken: spokenNow() })
+    }
+    u.onboundary = (e) => {
+      if (token !== generation) return
+      offset = Math.min(segment.text.length, from + e.charIndex)
+      ch.emit({ spoken: spokenNow() })
+    }
+    u.onend = () => {
+      alive.delete(u)
+      if (token !== generation) return
+      clearTimeout(watchdog)
+      index += 1
+      offset = 0
+      const next = segments[index]
+      if (!next) return ch.emit({ status: 'ended', paragraph: null, spoken: spokenNow() })
+      ch.emit({ spoken: spokenNow() })
+      if (next.paragraph === segment.paragraph) speak()
+      else gap = setTimeout(speak, PARAGRAPH_PAUSE / rate) // a breath between paragraphs
+    }
+    u.onerror = (e) => {
+      if (token !== generation || e.error === 'canceled' || e.error === 'interrupted') return
+      if (e.error === 'not-allowed') {
+        hush()
+        ch.emit({ status: 'paused' })
+      } else fail()
+    }
+    alive.add(u)
+    watchdog = setTimeout(() => token === generation && fail(), START_TIMEOUT)
+    synth.speak(u)
+  }
+
+  const play = () => {
+    ch.claim()
+    const status = ch.get().status
+    if (status === 'playing' || status === 'loading') return
+    if (status !== 'paused') {
+      index = 0
+      offset = 0
+    }
+    hush()
+    ch.emit({ status: 'loading', spoken: spokenNow() })
+    speak()
+  }
+  /* The native pause() is unreliable (remote voices and Android ignore it or never resume), so pausing
+     cancels and remembers the last word heard; resuming speaks on from there. */
+  const pause = () => {
+    const status = ch.get().status
+    if (status !== 'playing' && status !== 'loading') return
+    hush()
+    ch.emit({ status: 'paused' })
+  }
+  const stop = () => {
+    hush()
+    index = 0
+    offset = 0
+    ch.emit({ status: 'idle', paragraph: null, spoken: none() })
+  }
+  const onLeave = () => synth.cancel() // speech would otherwise carry on after a reload
+  window.addEventListener('pagehide', onLeave)
+
+  const narrator: Narrator = {
+    play,
+    pause,
+    stop,
+    restart() {
+      stop()
+      play()
+    },
+    seek: () => undefined,
+    setRate(r) {
+      rate = r
+      const status = ch.get().status
+      if (status !== 'playing' && status !== 'loading') return
+      hush()
+      ch.emit({ status: 'loading' })
+      speak()
+    },
+    position: () => 0,
+    destroy() {
+      window.removeEventListener('pagehide', onLeave)
+      if (active === narrator || ch.get().status !== 'idle') hush()
+      ch.release()
+    },
+  }
+  ch.bind(narrator)
+  return narrator
 }
 
-const onlineTts = (text: string, tl: string) =>
-  `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(tl)}&q=${encodeURIComponent(text)}`
+/* ── the real waveform of a recording ── */
 
-/** Pick the best available engine for the language, or null when none can speak it. */
-export async function createEngine(text: string, appLang: string, hooks: NarrationHooks): Promise<Engine | null> {
-  const lang = speechLang[appLang] ?? appLang
-  if (synth) {
-    const voice = pickVoice(await voicesReady(), lang)
-    if (voice) return speechEngine(chunkText(text, 220), voice, appLang, hooks)
+export type Waveform = {
+  /** 0–1 per bar, from the audio itself */
+  peaks: number[]
+  /** 0–1 loudness around a moment, for the live movement */
+  level: (seconds: number) => number
+}
+
+const rms = (data: Float32Array, from: number, to: number) => {
+  const a = Math.max(0, Math.floor(from))
+  const b = Math.min(data.length, Math.ceil(to))
+  let sum = 0
+  for (let i = a; i < b; i++) sum += data[i] * data[i]
+  return b > a ? Math.sqrt(sum / (b - a)) : 0
+}
+
+export function computePeaks(data: Float32Array, bars: number) {
+  const step = data.length / bars
+  const raw = Array.from({ length: bars }, (_, i) => rms(data, i * step, (i + 1) * step))
+  const max = Math.max(...raw, 1e-6)
+  return raw.map((v) => Math.max(0.08, v / max))
+}
+
+const waveforms = new Map<string, Promise<Waveform | null>>()
+
+/** Decode the file once and read its loudness. Asked for only after the visitor presses play. */
+export function loadWaveform(url: string, bars = 44) {
+  let w = waveforms.get(url)
+  if (!w) {
+    w = (async (): Promise<Waveform | null> => {
+      const res = await fetch(url)
+      if (!res.ok) return null
+      const audio = await new OfflineAudioContext(1, 1, 22_050).decodeAudioData(await res.arrayBuffer())
+      const data = audio.getChannelData(0)
+      const peaks = computePeaks(data, bars)
+      const window_ = audio.sampleRate * 0.05
+      let loudest = 1e-6
+      for (let i = 0; i < data.length; i += window_) loudest = Math.max(loudest, rms(data, i, i + window_))
+      return { peaks, level: (t) => Math.min(1, rms(data, t * audio.sampleRate - window_ / 2, t * audio.sampleRate + window_ / 2) / loudest) }
+    })().catch(() => null)
+    waveforms.set(url, w)
+    void w.then((result) => result || waveforms.delete(url))
   }
-  const recorded = await recordedUrl(appLang)
-  if (recorded) return audioEngine([{ url: recorded, weight: 1 }], hooks)
-  if (typeof Audio === 'undefined') return null
-  return audioEngine(
-    chunkText(text, 180).map((c) => ({
-      url: onlineTts(c, lang),
-      weight: c.length,
-    })),
-    hooks,
-  )
+  return w
 }

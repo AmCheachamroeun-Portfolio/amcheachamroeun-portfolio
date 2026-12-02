@@ -172,7 +172,7 @@ export default function MonitorApp() {
 
   return (
     <div className="@container h-full overflow-y-auto p-4">
-      <div role="tablist" aria-label={t('os.monitor.tabs.label')} className="mb-4 inline-flex rounded-lg border border-card-border bg-bg-subtle p-0.5">
+      <div role="tablist" aria-label={t('os.monitor.tabs.label')} className="segmented mb-4">
         {(['overview', 'github'] as const).map((id) => (
           <button
             key={id}
@@ -183,7 +183,7 @@ export default function MonitorApp() {
             aria-controls={`mon-panel-${id}`}
             data-monitor-tab={id}
             onClick={() => setTab(id)}
-            className={`inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${tab === id ? 'bg-graphite text-neon' : 'text-muted hover:text-fg'}`}
+            className="segment inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[12.5px] font-medium"
           >
             {id === 'github' && <GithubIcon size={13} />}
             {t(`os.monitor.tabs.${id}`)}

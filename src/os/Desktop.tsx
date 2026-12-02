@@ -29,9 +29,12 @@ export function Desktop() {
     <main aria-label={t('os.desktop.aria')} className="os-chrome fixed inset-0 overflow-hidden" onContextMenu={onContextMenu}>
       <Wallpaper />
 
+      {/* one pane of glass behind the whole icon column: readable on every wallpaper, one blur pass */}
+      <div aria-hidden="true" className="glass-rail pointer-events-none absolute left-1.5 top-3 w-[116px] rounded-[22px]" style={{ bottom: TASKBAR_H + 12 }} />
       <div
-        className="absolute left-3 top-3 z-[5] flex flex-col justify-between gap-1 overflow-y-auto [scrollbar-width:none]"
-        style={{ bottom: TASKBAR_H + 12 }}
+        data-lang-fade
+        className="absolute left-3 top-[18px] z-[5] flex flex-col justify-between gap-1 overflow-y-auto [scrollbar-width:none]"
+        style={{ bottom: TASKBAR_H + 18 }}
         role="group"
         aria-label={t('os.desktop.icons')}
       >

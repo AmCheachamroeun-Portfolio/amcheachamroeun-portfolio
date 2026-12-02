@@ -59,7 +59,7 @@ export default function EducationApp() {
       <div className="flex min-h-0 flex-1">
         <nav
           aria-label={t('os.education.records')}
-          className={`min-h-0 w-full shrink-0 overflow-y-auto border-card-border p-2 @2xl:block @2xl:w-72 @2xl:border-r ${selected !== null ? 'hidden' : 'block'}`}
+          className={`@2xl:sidebar-material min-h-0 w-full shrink-0 overflow-y-auto border-card-border p-2 @2xl:block @2xl:w-72 @2xl:border-r ${selected !== null ? 'hidden' : 'block'}`}
         >
           <Eyebrow className="px-2 pb-1.5 pt-1">{t('os.education.records')}</Eyebrow>
           <ul className="space-y-1">

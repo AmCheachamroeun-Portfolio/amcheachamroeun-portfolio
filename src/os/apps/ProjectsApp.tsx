@@ -176,7 +176,7 @@ export default function ProjectsApp() {
           )}
         </nav>
         {!current && (
-          <div role="group" aria-label={t('os.projects.view')} className="flex rounded-md border border-card-border bg-sheet p-0.5">
+          <div role="group" aria-label={t('os.projects.view')} className="segmented">
             {(['grid', 'list'] as const).map((v) => (
               <button
                 key={v}
@@ -185,7 +185,7 @@ export default function ProjectsApp() {
                 aria-label={t(`os.projects.${v}`)}
                 title={t(`os.projects.${v}`)}
                 onClick={() => setView(v)}
-                className={`flex h-7 w-7 items-center justify-center rounded transition-colors ${view === v ? 'bg-graphite text-neon' : 'text-muted hover:text-fg'}`}
+                className="segment flex h-7 w-8 items-center justify-center"
               >
                 {v === 'grid' ? <LayoutGrid size={14} /> : <List size={14} />}
               </button>
@@ -195,7 +195,7 @@ export default function ProjectsApp() {
       </Toolbar>
 
       <div className="flex min-h-0 flex-1">
-        <nav aria-label={t('os.projects.quick')} className="hidden w-48 shrink-0 overflow-y-auto border-r border-card-border bg-bg-subtle/50 p-2 @3xl:block">
+        <nav aria-label={t('os.projects.quick')} className="sidebar-material hidden w-48 shrink-0 overflow-y-auto border-r border-card-border p-2 @3xl:block">
           <Eyebrow className="px-2 pb-1.5 pt-1">{t('os.projects.quick')}</Eyebrow>
           <button
             type="button"

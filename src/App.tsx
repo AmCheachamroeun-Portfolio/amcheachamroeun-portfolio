@@ -1,5 +1,6 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { useCallback, useEffect, useState } from 'react'
+import { useLanguageFade } from './hooks/useLanguageFade'
 import { useSettings } from './lib/settings'
 import { installClickSounds } from './lib/sound'
 import { BootScreen } from './os/BootScreen'
@@ -11,6 +12,7 @@ export default function App() {
   const finishBoot = useCallback(() => setBooting(false), [])
   const { motion } = useSettings()
   useEffect(installClickSounds, [])
+  useLanguageFade()
 
   return (
     <MotionConfig reducedMotion={motion === 'system' ? 'user' : motion === 'reduced' ? 'always' : 'never'}>

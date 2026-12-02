@@ -57,7 +57,7 @@ Each project lives in `src/data/portfolio.ts` (`liveUrl`, `repoUrl`, tech list),
 A **backend project** (no user interface) uses the same card and case-study page with extra sections: statistics, features by role, workflow, architecture and database diagrams (with a zoomable preview), security, a grouped gallery of API responses, and testing. Give it `category: 'restapi'`, add its figures and diagram IDs to `src/data/showcases.ts` (that entry is what switches the layout; code in `src/os/apps/BackendShowcase.tsx`), list its `diagrams` and `groups` in `src/data/projectMedia.ts`, and put its text in `content.projects.<slug>.showcase`. School Management System is the example.
 
 ## Voice narration
-The About Me app has a play button that reads your bio aloud in the current language (never autoplays). It uses the browser's native voice when one exists, then `public/audio/about-<en|km|zh-CN>.mp3` if you add one, then an online text-to-speech fallback (this is what Khmer uses on most browsers). To make the three MP3s for free with Edge TTS: `pip install edge-tts`, then `python3 scripts/generate-narration.py` (it reads your bio from the translation files; re-run after editing it). Logic: `src/lib/narration.ts`, UI: `src/os/apps/NarrationPlayer.tsx`.
+The About Me app has a player that reads your bio in the current language and never starts on its own. It picks, in order: a recording at `public/audio/about-<en|km|zh-CN>.mp3` (play, pause, seek, speed, real duration and waveform), a voice installed in the visitor's browser (play, pause, speed and paragraph highlighting; browsers give no duration or seeking), or a recording marked as outdated in `public/audio/narration.json`. Nothing is sent to an external speech service. `public/audio/README.txt` explains the file names, the manifest and the optional paragraph timings. To generate MP3s with Edge TTS: `pip install edge-tts`, then `python3 scripts/generate-narration.py` (re-run it after editing your bio). Logic: `src/lib/narration.ts`, UI: `src/os/apps/NarrationPlayer.tsx`.
 
 ## Content
 - Language-independent data (names, links, skill levels, images): `src/data/portfolio.ts`
@@ -66,7 +66,7 @@ The About Me app has a play button that reads your bio aloud in the current lang
 
 ## Settings (System Settings app)
 
-Visitors can change the wallpaper (Technical Grid, Neon Wave, Geometric, Topographic), the accent colour,
+Visitors can change the wallpaper (Technical Grid, Horizon, Geometric, Topographic), the accent colour,
 the language, animations (match system / full / reduced) and optional interaction sounds (off by default).
 Choices are saved in `localStorage` (`devos-settings`) and applied before first paint by a small script in
 `index.html`. The accent colours live in `src/styles/index.css` (`html[data-accent='…']`); the logic is in
@@ -84,7 +84,7 @@ public events from the last ~90 days. For the full year, host a small server-sid
 Neon Yellow + Dark Graphite. Every colour is a token in `src/styles/index.css`. The desktop, taskbar and icons stay graphite in both themes; the workspace switches between dark and light.
 
 ## Images
-Illustrations in `src/assets/mock/` are labelled placeholders. Swap them in `src/data/images.ts`, or set real images in `portfolio.ts` (`profile.photo`, `certificate.image`, education `logo`) — a real image always wins. The wallpaper is CSS (`src/os/Wallpaper.tsx`).
+Illustrations in `src/assets/mock/` are labelled placeholders. Swap them in `src/data/images.ts`, or set real images in `portfolio.ts` (`profile.photo`, `certificate.image`, education `logo`) — a real image always wins. The wallpapers are static SVG drawn in code (`src/os/Wallpaper.tsx`).
 
 ### Project media (local + Cloudinary)
 Project covers (light/dark) and video posters stay in the repo under `src/assets/projects/<dir>/`; screenshots, mobile screenshots, demo MP4s and GIFs are served from Cloudinary (public IDs in `src/data/projectMedia.ts`, URLs built by `src/lib/cloudinary.ts`). A missing or failing asset is hidden or shown as a small "couldn't be loaded" tile; videos never autoplay or preload. The Cloudinary cloud name (a public value, never a key) defaults to the portfolio's own account; `VITE_CLOUDINARY_CLOUD_NAME` overrides it. File names are prefixed with the project's own unique name (`cashcompass-desktop-02-dashboard.webp`, `resumecraft-demo.mp4` …) so Cloudinary public IDs never collide; the permanent naming standard is in the guide. Guide, verified media list and how to add a project: [`docs/CLOUDINARY_MEDIA.md`](docs/CLOUDINARY_MEDIA.md).

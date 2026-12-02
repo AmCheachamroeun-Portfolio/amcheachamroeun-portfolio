@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { LanguageSwitcher } from '../components/layout/LanguageSwitcher'
 import { formatDate } from '../i18n'
 import { useTheme } from '../hooks/useTheme'
+import { easeOut } from '../lib/motion'
 import { useOSActions, useOSState } from './hooks'
 import { TASKBAR_H } from './layout'
 import { shortcutLabel } from './CommandPalette'
@@ -36,13 +37,13 @@ export const Taskbar = memo(function Taskbar() {
   const { theme, toggle } = useTheme()
   const dark = theme === 'dark'
 
-  const btn = 'btn-glow flex h-10 items-center justify-center rounded-lg text-warm/90 transition-colors hover:bg-warm/10 hover:text-neon'
+  const btn = 'flex h-10 items-center justify-center rounded-[10px] text-warm/90 transition-[background-color,color,scale] duration-150 hover:bg-white/10 hover:text-neon'
 
   return (
     <nav
       aria-label={t('os.taskbar.aria')}
       style={{ height: TASKBAR_H }}
-      className="os-chrome glass-dark absolute inset-x-0 bottom-0 z-[9000] flex items-center gap-1.5 border-t border-edge px-2 text-warm"
+      className="os-chrome glass-dark absolute inset-x-0 bottom-0 z-[9000] flex items-center gap-1.5 border-t border-white/[0.07] px-2 text-warm"
     >
       <button
         type="button"
@@ -71,7 +72,9 @@ export const Taskbar = memo(function Taskbar() {
                 aria-label={name}
                 data-tip={name}
                 aria-current={active ? 'page' : undefined}
-                className={`tip relative flex h-10 items-center gap-2 rounded-lg px-2.5 transition-colors hover:bg-warm/10 ${active ? 'bg-neon/10 text-neon' : 'text-warm/80'}`}
+                className={`tip relative flex h-10 items-center gap-2 rounded-[10px] px-2.5 transition-[background-color,color,box-shadow,scale] duration-150 ${
+                  active ? 'bg-white/[0.09] text-neon shadow-[inset_0_1px_0_rgb(255_255_255/0.12)]' : 'text-warm/80 hover:bg-white/[0.08] hover:text-warm'
+                }`}
               >
                 <span className="dock-ico flex">
                   <Icon size={18} strokeWidth={1.8} />
@@ -81,7 +84,7 @@ export const Taskbar = memo(function Taskbar() {
                   <motion.span
                     layoutId="dock-indicator"
                     aria-hidden="true"
-                    transition={{ type: 'spring', stiffness: 520, damping: 38 }}
+                    transition={{ duration: 0.22, ease: easeOut }}
                     className="absolute bottom-0.5 left-1/2 h-[3px] w-5 -translate-x-1/2 rounded-full bg-neon shadow-[0_0_8px_var(--neon)]"
                   />
                 )}
@@ -99,7 +102,7 @@ export const Taskbar = memo(function Taskbar() {
           aria-haspopup="dialog"
           aria-expanded={palette}
           data-tip={t('os.taskbar.search')}
-          className="tip btn-glow mr-1 flex h-9 items-center gap-2 rounded-lg border border-edge bg-warm/5 px-2.5 text-steel transition-all hover:border-neon/60 hover:text-neon"
+          className="tip mr-1 flex h-9 items-center gap-2 rounded-[10px] border border-white/10 bg-black/20 px-2.5 text-steel shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)] transition-[border-color,color,background-color,scale] duration-150 hover:border-neon/50 hover:text-neon"
         >
           <Search size={15} />
           <kbd className="hidden font-mono text-[10.5px] text-steel lg:inline">{shortcutLabel()}</kbd>

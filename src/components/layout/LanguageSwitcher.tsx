@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { languages, type LanguageCode } from '../../i18n'
+import { easeOut } from '../../lib/motion'
 
 type Props = {
   /** which way the menu opens: up from the taskbar, down from a top status bar */
@@ -131,9 +132,9 @@ export function LanguageSwitcher({ placement = 'up', align = 'right' }: Props) {
             initial={{ opacity: 0, y: up ? 6 : -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: up ? 6 : -6, scale: 0.97 }}
-            transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.16, ease: easeOut }}
             style={{ transformOrigin: `${up ? 'bottom' : 'top'} ${align}` }}
-            className={`glass-dark absolute z-[9100] w-52 overflow-hidden rounded-xl border border-edge p-1.5 text-warm shadow-[0_24px_60px_-12px_rgba(0,0,0,0.9)] ${
+            className={`glass-panel absolute z-[9100] w-52 overflow-hidden rounded-2xl p-1.5 text-warm ${
               up ? 'bottom-full mb-2.5' : 'top-full mt-2.5'
             } ${align === 'right' ? 'right-0' : 'left-0'}`}
           >
@@ -153,13 +154,15 @@ export function LanguageSwitcher({ placement = 'up', align = 'right' }: Props) {
                   tabIndex={i === focusIndex ? 0 : -1}
                   onClick={() => select(lang.code)}
                   onMouseEnter={() => setFocusIndex(i)}
-                  className={`flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors focus:outline-none ${
-                    active ? 'bg-neon text-graphite' : 'text-warm/85 hover:bg-warm/10 focus-visible:bg-warm/10 focus-visible:text-neon'
+                  className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-colors focus:outline-none ${
+                    active
+                      ? 'bg-white/[0.1] text-neon shadow-[inset_0_1px_0_rgb(255_255_255/0.1)] focus-visible:bg-white/[0.16]'
+                      : 'text-warm/85 hover:bg-warm/10 focus-visible:bg-warm/10 focus-visible:text-neon'
                   }`}
                 >
                   <span
                     className={`flex h-6 min-w-9 items-center justify-center rounded-md border px-1 text-[11px] font-medium ${
-                      active ? 'border-graphite/40' : 'border-edge'
+                      active ? 'border-neon/45' : 'border-edge'
                     }`}
                   >
                     {lang.short}

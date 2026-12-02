@@ -1,7 +1,7 @@
 import { isReducedMotion } from '../../lib/settings'
 import { ArrowLeft, ArrowRight, Sparkles } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useTranslation } from 'react-i18next'
 import { MockBadge } from '../../components/ui/MockBadge'
 import { mockImages, pickImage } from '../../data/images'
@@ -81,6 +81,58 @@ const bullets = (items: string[]) => (
     ))}
   </ul>
 )
+
+/** The sticky list of sections; marks the one being read. Kept separate so scrolling re-renders only this bar. */
+function SectionNav({ label, scroller, items, onGo }: { label: string; scroller: RefObject<HTMLDivElement | null>; items: { id: string; label: string }[]; onGo: (id: string) => void }) {
+  const bar = useRef<HTMLElement>(null)
+  const [current, setCurrent] = useState<string>()
+  const ids = items.map((i) => i.id).join(' ')
+
+  useEffect(() => {
+    const box = scroller.current
+    if (!box) return
+    let frame = 0
+    const read = () => {
+      frame = 0
+      const line = box.getBoundingClientRect().top + (bar.current?.offsetHeight ?? 0) + 80
+      const sections = ids.split(' ').flatMap((id) => document.getElementById(`cs-${id}`) ?? [])
+      const atEnd = box.scrollTop > 0 && box.scrollTop + box.clientHeight >= box.scrollHeight - 2
+      const here = atEnd ? sections.at(-1) : sections.filter((s) => s.getBoundingClientRect().top <= line).at(-1)
+      setCurrent(here?.id.slice(3))
+    }
+    const onScroll = () => (frame ||= requestAnimationFrame(read))
+    box.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      box.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(frame)
+    }
+  }, [scroller, ids])
+
+  // keep the marked item in view by scrolling the bar only — never the page
+  useEffect(() => {
+    const el = bar.current
+    const item = el?.querySelector<HTMLElement>('[aria-current]')
+    if (el && item) el.scrollTo({ left: item.offsetLeft - (el.clientWidth - item.offsetWidth) / 2, behavior: isReducedMotion() ? 'auto' : 'smooth' })
+  }, [current])
+
+  return (
+    <nav ref={bar} aria-label={label} className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-card-border bg-sheet/90 px-4 py-2 backdrop-blur [scrollbar-width:none] @2xl:px-8">
+      {items.map((i) => (
+        <button
+          key={i.id}
+          type="button"
+          onClick={() => onGo(i.id)}
+          aria-current={current === i.id ? 'location' : undefined}
+          className={`shrink-0 rounded-lg px-2.5 py-1 text-[12px] font-medium transition-colors duration-150 ${
+            current === i.id ? 'bg-fg/10 text-fg shadow-[inset_0_-2px_0_var(--primary)]' : 'text-muted hover:bg-fg/5 hover:text-fg'
+          }`}
+        >
+          {i.label}
+        </button>
+      ))}
+    </nav>
+  )
+}
 
 /** A detailed, product-style case study that fills the Projects workspace (no popup). */
 export function CaseStudy({
@@ -375,8 +427,8 @@ export function CaseStudy({
       <header className="os-chrome relative isolate overflow-hidden bg-graphite text-warm">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -top-24 left-1/2 h-72 w-[80%] -translate-x-1/2 rounded-full blur-3xl"
-          style={{ background: `${project.accent}22` }}
+          className="pointer-events-none absolute inset-x-0 top-0 h-72"
+          style={{ background: `radial-gradient(55% 100% at 50% 0%, ${project.accent}2e, ${project.accent}0d 50%, transparent 75%)` }}
         />
         <div aria-hidden="true" className="grid-bg absolute inset-0 -z-10 opacity-40" />
         <div className="px-5 pb-0 pt-5 @2xl:px-8 @2xl:pt-7">
@@ -442,21 +494,7 @@ export function CaseStudy({
       </header>
 
       {/* ── in-page navigation ── */}
-      <nav
-        aria-label={t('os.projects.study.sections')}
-        className="sticky top-0 z-10 flex gap-1 overflow-x-auto border-b border-card-border bg-sheet/90 px-4 py-2 backdrop-blur [scrollbar-width:none] @2xl:px-8"
-      >
-        {shown.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => go(id)}
-            className="shrink-0 rounded-md px-2.5 py-1 text-[12px] font-medium text-muted transition-colors hover:bg-glow hover:text-primary"
-          >
-            {label}
-          </button>
-        ))}
-      </nav>
+      <SectionNav label={t('os.projects.study.sections')} scroller={scroller} items={shown} onGo={go} />
 
       <div className="px-5 pb-8 @2xl:px-8">
         {shown.map((b, i) => (

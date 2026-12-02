@@ -8,7 +8,8 @@ Generate the About Me voice narration as MP3 files with Edge TTS (free, no API k
     python3 scripts/generate-narration.py --dry-run  # only print the text that would be read
 
 It reads your bio from src/i18n/locales/*.json (content.about.paragraphs), skips any
-[BRACKETED PLACEHOLDER] paragraphs, and writes public/audio/about-<lang>.mp3.
+[BRACKETED PLACEHOLDER] paragraphs, writes public/audio/about-<lang>.mp3 and updates that
+language in public/audio/narration.json (a fresh file is no longer marked as outdated).
 Re-run it whenever you change your bio. To change a voice, edit VOICES below
 (list all voices with:  edge-tts --list-voices).
 """
@@ -16,11 +17,13 @@ import asyncio
 import json
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCALES = ROOT / "src" / "i18n" / "locales"
 OUT = ROOT / "public" / "audio"
+MANIFEST = OUT / "narration.json"
 
 VOICES = {
     "en": "en-US-AriaNeural",  # or en-US-AndrewNeural (male)
@@ -34,7 +37,7 @@ def bio_text(lang: str) -> str:
     data = json.loads((LOCALES / f"{lang}.json").read_text(encoding="utf-8"))
     paragraphs = data["content"]["about"]["paragraphs"]
     cleaned = [re.sub(r"\[[^\]]*\]", "", p).strip() for p in paragraphs]  # same rule as the website player
-    return " ".join(p for p in cleaned if p)
+    return "\n\n".join(p for p in cleaned if p)  # the blank line gives a natural pause between paragraphs
 
 
 async def generate(lang: str) -> None:
@@ -43,7 +46,15 @@ async def generate(lang: str) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     target = OUT / f"about-{lang}.mp3"
     await edge_tts.Communicate(bio_text(lang), VOICES[lang], rate=RATE).save(str(target))
+    mark_current(lang)
     print(f"  ✓ {target.relative_to(ROOT)}  ({target.stat().st_size // 1024} KB, {VOICES[lang]})")
+
+
+def mark_current(lang: str) -> None:
+    """The new file matches the text: drop old flags and timings, and bump the cache-busting version."""
+    data = json.loads(MANIFEST.read_text(encoding="utf-8")) if MANIFEST.exists() else {}
+    data[lang] = {"version": int(time.time())}
+    MANIFEST.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:

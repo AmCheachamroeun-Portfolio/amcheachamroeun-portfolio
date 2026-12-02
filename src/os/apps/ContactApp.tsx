@@ -132,7 +132,7 @@ export default function ContactApp() {
   return (
     <div className="@container h-full">
       <div className="h-full overflow-y-auto @2xl:grid @2xl:grid-cols-[250px_1fr] @2xl:overflow-hidden">
-        <aside className="border-b border-card-border bg-bg-subtle/60 p-3 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r">
+        <aside className="sidebar-material border-b border-card-border p-3 @2xl:overflow-y-auto @2xl:border-b-0 @2xl:border-r">
           <div className="mb-2 flex items-center gap-3 px-2.5 py-2">
             <Avatar className="h-10 w-10 shrink-0 ring-1 ring-neon/40" />
             <div className="min-w-0">

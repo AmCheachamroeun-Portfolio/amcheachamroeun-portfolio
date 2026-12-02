@@ -42,10 +42,10 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors duration-200 ${checked ? 'border-primary bg-primary/25' : 'border-line-strong bg-fg/10'}`}
+      className={`relative h-7 w-12 shrink-0 rounded-full border shadow-[inset_0_1px_3px_rgb(0_0_0/0.22)] transition-colors duration-200 ${checked ? 'border-primary bg-primary' : 'border-line-strong bg-fg/12'}`}
     >
       <span
-        className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow transition-all duration-200 ${checked ? 'translate-x-5 bg-primary' : 'bg-faint'}`}
+        className={`absolute left-0.5 top-0.5 h-[22px] w-[22px] rounded-full shadow-[0_1px_3px_rgb(0_0_0/0.4)] transition-[translate,background-color] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] ${checked ? 'translate-x-5 bg-sheet' : 'bg-faint'}`}
       />
     </button>
   )
@@ -64,7 +64,7 @@ function Segmented<T extends string>({
   label: string
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className="inline-flex rounded-lg border border-card-border bg-bg-subtle p-0.5">
+    <div role="radiogroup" aria-label={label} className="segmented flex-wrap">
       {options.map((o) => (
         <button
           key={o.id}
@@ -72,7 +72,7 @@ function Segmented<T extends string>({
           role="radio"
           aria-checked={value === o.id}
           onClick={() => onChange(o.id)}
-          className={`rounded-md px-3.5 py-1.5 text-[12.5px] font-medium transition-colors ${value === o.id ? 'bg-primary text-on-cta' : 'text-muted hover:text-fg'}`}
+          className="segment px-3.5 py-1.5 text-[12.5px] font-medium"
         >
           {o.label}
         </button>
@@ -99,7 +99,7 @@ export default function SettingsApp() {
     appearance: (
       <>
         <Row stacked title={t('os.settings.wallpaper.label')} hint={t('os.settings.wallpaper.hint')}>
-          <ul className="grid grid-cols-2 gap-3 @2xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 @4xl:grid-cols-4">
             {WALLPAPERS.map((w) => {
               const on = s.wallpaper === w
               const name = tt(`os.settings.wallpaper.${w}`)
@@ -112,12 +112,12 @@ export default function SettingsApp() {
                     aria-label={t('os.settings.preview', { name })}
                     data-wallpaper-option={w}
                     onClick={() => updateSettings({ wallpaper: w })}
-                    className={`group block w-full rounded-xl border p-1.5 text-left transition-all duration-200 hover:-translate-y-0.5 ${
-                      on ? 'border-primary bg-glow shadow-[0_0_24px_-10px_rgb(var(--neon-rgb)/0.6)]' : 'border-card-border bg-sheet hover:border-line-strong'
+                    className={`group block w-full rounded-xl border p-1.5 text-left transition-[border-color,box-shadow,scale] duration-200 active:scale-[0.985] ${
+                      on ? 'border-primary shadow-[0_0_0_1px_var(--primary)]' : 'border-card-border bg-sheet hover:border-line-strong'
                     }`}
                   >
-                    <span className="relative block aspect-[16/10] overflow-hidden rounded-lg">
-                      <WallpaperArt id={w} boost />
+                    <span className="relative block aspect-[16/10] overflow-hidden rounded-lg shadow-[inset_0_0_0_1px_rgb(255_255_255/0.08)]">
+                      <WallpaperArt id={w} />
                       {on && (
                         <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-primary text-on-cta">
                           <Check size={12} strokeWidth={3} />
@@ -248,7 +248,7 @@ export default function SettingsApp() {
   return (
     <div className="@container h-full min-h-0">
       <div className="flex h-full min-h-0 flex-col @2xl:flex-row">
-        <nav aria-label={t('os.settings.nav')} className="shrink-0 border-b border-card-border bg-bg-subtle/50 @2xl:w-56 @2xl:border-b-0 @2xl:border-r">
+        <nav aria-label={t('os.settings.nav')} className="sidebar-material shrink-0 border-b border-card-border @2xl:w-56 @2xl:border-b-0 @2xl:border-r">
           <div className="hidden items-center gap-2.5 px-4 pb-2 pt-4 @2xl:flex">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-graphite text-neon ring-1 ring-neon/40">
               <Monitor size={17} />
