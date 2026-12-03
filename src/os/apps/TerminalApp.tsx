@@ -135,11 +135,12 @@ export default function TerminalApp() {
         setCursor(cursor + 1)
         setInput(h[cursor + 1])
       }
-    } else if (e.key === 'Tab') {
-      e.preventDefault()
-      if (!matches.length) return
+    } else if (e.key === 'Tab' && !e.shiftKey) {
       const at = matches.indexOf(input.toLowerCase() as (typeof COMMANDS)[number])
-      setInput(matches[(at + 1) % matches.length])
+      const next = matches[(at + 1) % matches.length]
+      if (!next || next === input) return // nothing to complete: Tab moves focus on, so keyboard users are never trapped
+      e.preventDefault()
+      setInput(next)
     } else if (e.key.toLowerCase() === 'l' && e.ctrlKey) {
       e.preventDefault()
       run('clear')

@@ -20,4 +20,8 @@ describe('routes', () => {
     expect(parsePath('/projects/not-a-project', known).kind).toBe('notFound')
     expect(parsePath('/cv.pdf', known).kind).toBe('notFound')
   })
+  it('treats a badly encoded address as a 404 instead of crashing', () => {
+    for (const path of ['/projects/%FF', '/projects/%E0%A4%A', '/projects/%']) expect(parsePath(path, known)).toEqual({ kind: 'notFound', path })
+    expect(parsePath('/projects/cash%63ompass', known)).toMatchObject({ slug: 'cashcompass' }) // valid encoding still resolves
+  })
 })

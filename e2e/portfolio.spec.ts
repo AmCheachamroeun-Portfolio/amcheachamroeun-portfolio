@@ -256,3 +256,19 @@ test.describe('search engine tags after JavaScript has run', () => {
     })
   })
 })
+
+test.describe('keyboard', () => {
+  test('the Terminal completes with Tab without trapping focus', async ({ page }) => {
+    await open(page, '/terminal')
+    const input = page.getByLabel('Terminal command input')
+    await input.fill('hel')
+    await input.press('Tab')
+    await expect(input).toHaveValue('help')
+    await expect(input).toBeFocused()
+    await input.press('Tab') // nothing left to complete
+    await expect(input).not.toBeFocused()
+    await input.focus()
+    await input.press('Shift+Tab')
+    await expect(input).not.toBeFocused()
+  })
+})

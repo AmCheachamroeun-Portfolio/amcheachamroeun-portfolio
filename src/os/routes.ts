@@ -24,6 +24,15 @@ export function pathFor(app: AppId, slug: string | null): string {
 
 const trim = (p: string) => (p.length > 1 ? p.replace(/\/+$/, '') : p)
 
+/** `decodeURIComponent` throws on input like "%FF", and routes are parsed while the app starts — so never let it. */
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s // matches no project, so the visitor gets the 404
+  }
+}
+
 /** `known` is the list of valid project slugs (so unknown case studies show the 404) */
 export function parsePath(rawPath: string, known: readonly string[]): Route {
   const path = trim(rawPath || '/')
@@ -33,7 +42,7 @@ export function parsePath(rawPath: string, known: readonly string[]): Route {
   const [first, second] = parts
   if (parts.length === 1 && (APP_IDS as string[]).includes(first)) return { kind: 'app', app: first as AppId, slug: null }
   if (first === 'projects' && parts.length === 2) {
-    const slug = decodeURIComponent(second)
+    const slug = decode(second)
     if (known.includes(slug)) return { kind: 'app', app: 'projects', slug }
   }
   return { kind: 'notFound', path }
