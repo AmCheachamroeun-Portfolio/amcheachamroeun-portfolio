@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { APP_IDS, parsePath, pathFor, samePath } from './routes'
 
-const known = ['cashcompass', 'resumecraft']
+const known = ['cashcompass', 'resumecraft', 'stack-board']
 
 describe('routes', () => {
   it('maps / and /about to About Me', () => {

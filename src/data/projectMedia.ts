@@ -15,6 +15,8 @@
  *  The first value in each row is the original file name (a label, not loaded by the site).
  *  A reference that cannot be resolved is never rendered: that screenshot is left out and the video section stays hidden.
  *
+ *  A `.svg` row (diagrams) is delivered as the uploaded vector, never rasterised, so it stays sharp at any size.
+ *
  *  `dir` is the folder under src/assets/projects/. The key (`cashcompass`, `resumecraft`) must match the slug in portfolio.ts.
  *  Captions and alt text come from content.projects.<slug>.media.<file name without extension> in the locale files.
  * ─────────────────────────────────────────────────────────────
@@ -104,6 +106,55 @@ const configs: Record<string, Config> = {
       ['resumecraft-mobile-02-templates.png', 'resumecraft-mobile-02-templates'],
       ['resumecraft-mobile-03-editor.png', 'resumecraft-mobile-03-editor'],
       ['resumecraft-mobile-04-preview.png', 'resumecraft-mobile-04-preview'],
+    ],
+  },
+  'stack-board': {
+    dir: 'stack-board',
+    prefix: 'stack-board',
+    coverLight: 'stack-board-cover.webp', // one cover only: it is used in both themes
+    poster: 'stack-board-demo-poster.webp',
+    video: 'stack-board-product-demo', // stack-board-product-demo.mp4 (Cloudinary resource type: video); no GIF preview
+    /* All 24 + 6 + 4 + 1 public IDs were opened on Cloudinary on 7 Dec 2026 (docs/stack-board/CLOUDINARY_ASSETS.md).
+     * Screenshots carry no pixel size: they are not offered a zoom view (only the diagrams are). */
+    desktop: [
+      ['stack-board-01-dashboard.webp', 'stack-board-01-dashboard'],
+      ['stack-board-02-workspace-projects.webp', 'stack-board-02-workspace-projects'],
+      ['stack-board-03-project-overview.webp', 'stack-board-03-project-overview'],
+      ['stack-board-04-workspace-portfolio.webp', 'stack-board-04-workspace-portfolio'],
+      ['stack-board-05-kanban-board.webp', 'stack-board-05-kanban-board'],
+      ['stack-board-06-kanban-swimlanes.webp', 'stack-board-06-kanban-swimlanes'],
+      ['stack-board-07-task-details.webp', 'stack-board-07-task-details'],
+      ['stack-board-08-task-table.webp', 'stack-board-08-task-table'],
+      ['stack-board-09-task-list.webp', 'stack-board-09-task-list'],
+      ['stack-board-10-calendar.webp', 'stack-board-10-calendar'],
+      ['stack-board-11-project-timeline.webp', 'stack-board-11-project-timeline'],
+      ['stack-board-12-workspace-roadmap.webp', 'stack-board-12-workspace-roadmap'],
+      ['stack-board-13-sprint-backlog.webp', 'stack-board-13-sprint-backlog'],
+      ['stack-board-14-sprint-report.webp', 'stack-board-14-sprint-report'],
+      ['stack-board-15-project-milestones.webp', 'stack-board-15-project-milestones'],
+      ['stack-board-16-project-analytics.webp', 'stack-board-16-project-analytics'],
+      ['stack-board-17-team-workload.webp', 'stack-board-17-team-workload'],
+      ['stack-board-18-time-tracking.webp', 'stack-board-18-time-tracking'],
+      ['stack-board-19-time-reports.webp', 'stack-board-19-time-reports'],
+      ['stack-board-20-workflow-automation.webp', 'stack-board-20-workflow-automation'],
+      ['stack-board-21-project-templates.webp', 'stack-board-21-project-templates'],
+      ['stack-board-22-project-notes.webp', 'stack-board-22-project-notes'],
+      ['stack-board-23-personal-productivity.webp', 'stack-board-23-personal-productivity'],
+      ['stack-board-24-dark-mode.webp', 'stack-board-24-dark-mode'],
+    ],
+    mobile: [
+      ['stack-board-mobile-01-dashboard.webp', 'stack-board-mobile-01-dashboard'],
+      ['stack-board-mobile-02-kanban.webp', 'stack-board-mobile-02-kanban'],
+      ['stack-board-mobile-03-task-details.webp', 'stack-board-mobile-03-task-details'],
+      ['stack-board-mobile-04-my-tasks.webp', 'stack-board-mobile-04-my-tasks'],
+      ['stack-board-mobile-05-time-tracking.webp', 'stack-board-mobile-05-time-tracking'],
+      ['stack-board-mobile-06-khmer-interface.webp', 'stack-board-mobile-06-khmer-interface'],
+    ],
+    diagrams: [
+      ['stack-board-architecture.svg', 'stack-board-architecture', 1440, 794],
+      ['stack-board-database-architecture.svg', 'stack-board-database-architecture', 1440, 920],
+      ['stack-board-realtime-flow.svg', 'stack-board-realtime-flow', 1440, 766],
+      ['stack-board-auth-security.svg', 'stack-board-auth-security', 1440, 800],
     ],
   },
   'school-management-system': {
@@ -228,8 +279,10 @@ function shots(rows: readonly Row[], portrait: boolean, prefix?: string): MediaS
   const thumbSizes = portrait ? '96px' : '112px'
   const fullSizes = portrait ? '(min-width: 768px) 320px, 90vw' : '(min-width: 1024px) 860px, 100vw'
   return rows.flatMap(([file, ref, width, height]) => {
-    const thumb = responsiveImage(ref, thumbSizes, 480)
-    const full = responsiveImage(ref, fullSizes, 960)
+    const vector = /\.svg$/i.test(file) // a diagram: one untransformed vector, so it is never rasterised at a fixed width
+    const plain = vector ? originalImageUrl(ref) : undefined
+    const thumb = vector ? plain && { src: plain } : responsiveImage(ref, thumbSizes, 480)
+    const full = vector ? plain && { src: plain } : responsiveImage(ref, fullSizes, 960)
     const id = shotId(file, prefix)
     if (!thumb || !full) return []
     const original = width && height ? originalImageUrl(ref) : undefined
@@ -247,8 +300,8 @@ export function getProjectMedia(slug: string): ProjectMedia | undefined {
     coverDark: localUrl(c.dir, 'covers', c.coverDark),
     coverLight: localUrl(c.dir, 'covers', c.coverLight),
     poster: localUrl(c.dir, 'demo', c.poster),
-    desktop: shots(c.desktop, false),
-    mobile: shots(c.mobile, true),
+    desktop: shots(c.desktop, false, c.prefix),
+    mobile: shots(c.mobile, true, c.prefix),
     diagrams: shots(c.diagrams ?? [], false, c.prefix),
     groups: (c.groups ?? []).map((g) => ({ id: g.id, items: shots(g.rows, false, c.prefix) })).filter((g) => g.items.length),
     video: mediaUrl(c.video, 'video'),

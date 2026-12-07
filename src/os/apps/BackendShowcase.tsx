@@ -12,7 +12,7 @@ import { Viewer, type GalleryItem } from './MediaGallery'
 import { ProjectActions } from './ProjectActions'
 import { Eyebrow, SmartImage } from './shared'
 
-type Titled = { title: string; text: string }
+export type Titled = { title: string; text: string }
 export type ShowcaseText = {
   overview: { purpose: string; problems: string; scope: string; approach: string }
   statsNote: string
@@ -29,14 +29,14 @@ export type ShowcaseText = {
 /** A diagram by caption id → a gallery item (undefined when it is not configured, so nothing broken is drawn). */
 export type FindDiagram = (id: string) => GalleryItem | undefined
 
-const card = 'rounded-xl border border-card-border bg-bg-subtle/60 p-4'
-const lead = 'max-w-3xl text-[14px] leading-7 text-muted'
+export const card = 'rounded-xl border border-card-border bg-bg-subtle/60 p-4'
+export const lead = 'max-w-3xl text-[14px] leading-7 text-muted'
 
 /**
  * One diagram in the page: the whole picture on a white sheet, opening the shared full-size preview (with zoom).
  * Wide diagrams keep a minimum width and scroll inside their own frame on narrow screens; `tall` ones scroll vertically.
  */
-function Diagram({ item, tall = false }: { item?: GalleryItem; tall?: boolean }) {
+export function Diagram({ item, tall = false }: { item?: GalleryItem; tall?: boolean }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
   const trigger = useRef<HTMLButtonElement | null>(null)
@@ -160,7 +160,7 @@ export function Workflows({ showcase, text, find }: { showcase: BackendShowcase;
   )
 }
 
-function Points({ items }: { items: Titled[] }) {
+export function Points({ items }: { items: Titled[] }) {
   return (
     <div className="mt-4 grid gap-3 @2xl:grid-cols-2">
       {items.map((x) => (
@@ -203,7 +203,8 @@ export function Security({ showcase, text, find }: { showcase: BackendShowcase; 
   )
 }
 
-export function Testing({ text }: { text: ShowcaseText }) {
+/** Verified / practices / not-yet-verified lists. Takes only the `testing` part, so a full-stack showcase can reuse it. */
+export function Testing({ text }: { text: { testing: ShowcaseText['testing'] } }) {
   const { t } = useTranslation()
   const groups = [
     { id: 'verified', items: text.testing.verified, Icon: Check, tone: 'text-primary', wide: true },

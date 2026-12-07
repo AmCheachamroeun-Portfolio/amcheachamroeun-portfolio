@@ -168,3 +168,6 @@ The full-size diagram and image preview also requests the untransformed upload (
 
 **Not shown yet:** `api-01-swagger-overview`, `api-03-postman-workflow`, `engineering-03-docker-containers` and `engineering-04-actuator-or-ci` are not on Cloudinary (their URLs returned 404). They are `TODO_CLOUDINARY_…` rows in `projectMedia.ts`; replace a row's value with the public ID and add its pixel width and height. Four uploaded images are deliberately left out: see `docs/school-management-system/CLOUDINARY_ASSETS.md`.
 
+## 10. StackBoard (full-stack project)
+
+24 desktop screenshots, 6 mobile screenshots, 4 SVG diagrams and one video. Only the cover (one, used in both themes) and the video poster are local. The video's public ID is `stack-board-product-demo`, there is no GIF, and the diagrams are delivered untransformed so they stay vector. All 94 image URLs the site can request returned HTTP 200 and the video answered with `206 video/mp4` on 7 Dec 2026. The verified ID list and what was not checked are in [`docs/stack-board/CLOUDINARY_ASSETS.md`](stack-board/CLOUDINARY_ASSETS.md).

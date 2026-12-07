@@ -393,6 +393,18 @@ export const projects: Project[] = [
     liveUrl: 'https://resume-builder-eight-amber-93.vercel.app', // public Vercel deployment (listed on the GitHub repo); leave '' to hide the Live Demo button
   },
   {
+    // Nuxt + Supabase project-management platform. Text: content.projects.stack-board; media: data/projectMedia.ts;
+    // extra case-study sections (features, diagrams, engineering, testing): data/showcases.ts.
+    name: 'StackBoard',
+    slug: 'stack-board',
+    // the card shows the first four
+    tech: ['Nuxt.js', 'Vue', 'TypeScript', 'Supabase', 'PostgreSQL', 'Tailwind', 'Nitro', 'Pinia', 'TanStack Query', 'Reka UI', 'Zod', 'Vitest', 'Playwright', 'pgTAP', 'Vercel'],
+    accent: '#4bbfa6',
+    category: 'fullstack',
+    repoUrl: 'https://github.com/AmCheachamroeun-Portfolio/stack-board',
+    liveUrl: 'https://stack-board.vercel.app/', // public Vercel deployment (HTTP 200 on 7 Dec 2026); leave '' to hide the Live Demo button
+  },
+  {
     // backend only: no web or mobile client and no public deployment, so there is deliberately no liveUrl.
     // Its extra case-study sections are described in data/showcases.ts.
     name: 'School Management System',

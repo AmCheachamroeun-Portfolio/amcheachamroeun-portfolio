@@ -411,6 +411,331 @@
           "mobile-04-preview": "Preview on a phone"
         }
       },
+      "stack-board": {
+        "tagline": "Modern Project Management & Team Collaboration Platform",
+        "card": "A project management and team collaboration platform with Kanban boards, sprint planning, timelines, team workload, time tracking and workflow automation, built on Nuxt and Supabase with realtime updates.",
+        "summary": "StackBoard is a project management and team collaboration platform built by Am Cheachamroeun, a full-stack developer: Kanban, sprints, timelines, team workload and time reports in a realtime workspace on Nuxt, Vue, Supabase and PostgreSQL.",
+        "description": "StackBoard brings Kanban, sprint planning, timelines, team workload and time reporting into one real-time workspace for small software and product teams. A team can prioritize a backlog, work on a shared board, schedule dependencies and milestones, and review the same tasks on a calendar, timeline or table, while project leads follow sprint history, planned versus logged effort and project health. It is a Nuxt and Vue single-page app on Supabase PostgreSQL, Auth, Storage and Realtime, with Nitro handling server-side jobs, and its interface is available in English and Khmer.",
+        "highlights": [
+          "Kanban, sprints, timeline, calendar and roadmap",
+          "Realtime collaboration with workspace and project access control",
+          "Team workload, time tracking and project analytics"
+        ],
+        "media": {
+          "01-dashboard": "Dashboard with assigned tasks, project summaries and upcoming work",
+          "02-workspace-projects": "Workspace projects with health and progress",
+          "03-project-overview": "Project overview: health, deadlines, milestones and recent activity",
+          "04-workspace-portfolio": "Workspace portfolio comparing progress and health across projects",
+          "05-kanban-board": "Kanban board with labels, assignees and priorities",
+          "06-kanban-swimlanes": "Kanban board grouped into swimlanes by priority",
+          "07-task-details": "Task details with release context, fields and checklist",
+          "08-task-table": "Task table with structured records and planning fields",
+          "09-task-list": "List view with statuses and task metadata",
+          "10-calendar": "Calendar with scheduled due dates",
+          "11-project-timeline": "Timeline with scheduled task bars and dependencies",
+          "12-workspace-roadmap": "Workspace roadmap grouping scheduled work across projects",
+          "13-sprint-backlog": "Backlog and sprint planning with the active sprint",
+          "14-sprint-report": "Sprint reporting with velocity and burnup",
+          "15-project-milestones": "Milestones with target dates and task progress",
+          "16-project-analytics": "Project analytics: completion, priority breakdown and throughput",
+          "17-team-workload": "Team workload compared with available capacity",
+          "18-time-tracking": "Personal time view with logged work and weekly totals",
+          "19-time-reports": "Time report with estimates, totals and breakdowns by person and task",
+          "20-workflow-automation": "Project automation rule that sends review notifications",
+          "21-project-templates": "Reusable project template in workspace settings",
+          "22-project-notes": "Project note with milestones, release checklist and decision log",
+          "23-personal-productivity": "Personal weekly summary of completed work, due dates and logged time",
+          "24-dark-mode": "The Kanban board in the dark theme",
+          "mobile-01-dashboard": "Dashboard on a phone",
+          "mobile-02-kanban": "Kanban with scrollable status columns on a phone",
+          "mobile-03-task-details": "Task details on a phone",
+          "mobile-04-my-tasks": "My Tasks grouped by due date on a phone",
+          "mobile-05-time-tracking": "Weekly time and entries on a phone",
+          "mobile-06-khmer-interface": "Dashboard in the Khmer interface on a phone",
+          "architecture": "System architecture: Nuxt and Nitro on Vercel, Supabase behind them",
+          "database-architecture": "Database architecture: selected relationships",
+          "realtime-flow": "Realtime collaboration flow for a task move",
+          "auth-security": "Authentication and authorization layers"
+        },
+        "mediaAlt": {
+          "01-dashboard": "StackBoard dashboard listing the signed-in user’s assigned tasks, project summaries and upcoming work",
+          "02-workspace-projects": "Workspace page with four project cards showing health and progress",
+          "03-project-overview": "Project overview page with health, deadlines, milestone progress and recent activity",
+          "04-workspace-portfolio": "Workspace portfolio page comparing progress and health across four projects",
+          "05-kanban-board": "Kanban board with five columns of task cards with colored labels, assignees and priorities",
+          "06-kanban-swimlanes": "Kanban board with horizontal swimlanes grouped by priority",
+          "07-task-details": "Task detail panel with release context, custom fields and a checklist",
+          "08-task-table": "Table view of tasks with sortable planning columns",
+          "09-task-list": "List view of tasks with status and metadata",
+          "10-calendar": "Monthly calendar showing task due dates",
+          "11-project-timeline": "Timeline with task bars on a schedule and dependency links between tasks",
+          "12-workspace-roadmap": "Roadmap grouping scheduled work from several projects on one timeline",
+          "13-sprint-backlog": "Backlog beside the active sprint in the sprint planning view",
+          "14-sprint-report": "Sprint report with a velocity chart and a burnup chart",
+          "15-project-milestones": "Two milestones with target dates and task progress bars",
+          "16-project-analytics": "Analytics page with completion metrics, a priority breakdown and a throughput chart",
+          "17-team-workload": "Workload chart comparing each person’s assigned effort with their capacity",
+          "18-time-tracking": "Personal time page with logged entries and weekly totals",
+          "19-time-reports": "Time report with estimates, totals and breakdowns by person and task",
+          "20-workflow-automation": "Project settings with an enabled automation rule that notifies reviewers",
+          "21-project-templates": "Workspace settings listing a reusable product launch project template",
+          "22-project-notes": "Project note with beta milestones, a release checklist and a decision log",
+          "23-personal-productivity": "Weekly summary of completed work, due dates and logged time",
+          "24-dark-mode": "The Kanban board in StackBoard’s dark theme",
+          "mobile-01-dashboard": "Phone-width dashboard with assigned tasks",
+          "mobile-02-kanban": "Phone-width Kanban board with horizontally scrollable status columns",
+          "mobile-03-task-details": "Phone-width task detail panel with owner, dates and release fields",
+          "mobile-04-my-tasks": "Phone-width My Tasks list grouped by due date",
+          "mobile-05-time-tracking": "Phone-width weekly time summary and entries",
+          "mobile-06-khmer-interface": "Phone-width dashboard with the interface in Khmer",
+          "architecture": "Diagram: the Nuxt app and Nitro routes on Vercel connect to Supabase PostgreSQL, Auth, Storage and Realtime, with optional email through Resend",
+          "database-architecture": "Diagram of selected foreign key relationships between workspaces, projects, tasks and supporting tables",
+          "realtime-flow": "Diagram: a task move starts as an optimistic client update, commits in PostgreSQL and is reconciled in other authorized tabs",
+          "auth-security": "Diagram: Supabase sessions identify the caller, and row-level security, project-scoped RPCs and private Storage policies authorize access"
+        },
+        "showcase": {
+          "overview": {
+            "purpose": "One workspace where a small team can see who owns each piece of work, what is blocked and whether there is capacity for the next release.",
+            "problems": "Ownership, dependencies and capacity are easy to lose when they live in different places. StackBoard keeps a single set of tasks and shows it as a board, list, table, calendar, timeline or roadmap, so planning, progress and effort are read from the same data.",
+            "users": "Small software and product teams: contributors who need their assigned work, timers and weekly activity, project leads who review sprints, planned versus logged effort and project health, and workspace admins who control membership and access.",
+            "objectives": "Keep concurrent edits consistent across sessions, enforce access in the database and not only in the interface, keep large projects responsive, and verify each layer with its own tests."
+          },
+          "role": [
+            "Built the Vue interface, the Nitro routes, the PostgreSQL schema and its migrations",
+            "Implemented authentication, permissions, realtime reconciliation and task movement",
+            "Built and refined the responsive interface, and debugged cross-client and drag-and-drop behavior",
+            "Wrote the tests and documented the architecture, deployment and performance trade-offs"
+          ],
+          "features": {
+            "intro": "Everything listed here is implemented in the application.",
+            "categories": {
+              "tasks": {
+                "title": "Project & task management",
+                "text": "The same work, shown the way each person prefers to read it.",
+                "items": [
+                  "Workspaces and projects",
+                  "Kanban boards with swimlanes",
+                  "List and Table views",
+                  "Tasks with types, priorities and attachments",
+                  "Custom fields",
+                  "Checklists and subtasks",
+                  "Blocking and related task links",
+                  "Recurring tasks"
+                ]
+              },
+              "planning": {
+                "title": "Agile planning",
+                "text": "From the backlog to release dates, on the same data.",
+                "items": [
+                  "Backlog and sprints with velocity and burn charts",
+                  "Epics",
+                  "Milestones",
+                  "Calendar",
+                  "Project Timeline with dependencies",
+                  "Workspace Roadmap across projects",
+                  "Project goals"
+                ]
+              },
+              "collaboration": {
+                "title": "Team collaboration",
+                "text": "Changes appear for everyone who has the same project open.",
+                "items": [
+                  "Realtime board updates and presence",
+                  "Workspace membership with four roles",
+                  "Project permissions and restricted projects",
+                  "Threaded comments and @mentions",
+                  "Task followers",
+                  "Notification inbox with optional email",
+                  "Project notes"
+                ]
+              },
+              "productivity": {
+                "title": "Productivity & reporting",
+                "text": "Effort, capacity and progress from real task and time data.",
+                "items": [
+                  "Time tracking with one running timer per person",
+                  "Team workload against capacity",
+                  "Project health",
+                  "Project analytics",
+                  "My Tasks, focus mode and weekly summary",
+                  "Time reports with weekly CSV export"
+                ]
+              },
+              "workflow": {
+                "title": "Workflow management",
+                "text": "Repeatable processes that remove manual steps.",
+                "items": [
+                  "Automation rules with recorded runs",
+                  "Approval workflows",
+                  "Task reminders",
+                  "Project templates and task templates",
+                  "Bulk actions",
+                  "Moving tasks between projects"
+                ]
+              },
+              "platform": {
+                "title": "Platform capabilities",
+                "text": "Access, data handling and everyday usability.",
+                "items": [
+                  "Email and password sign-in, with optional Google or GitHub sign-in",
+                  "Role-based authorization",
+                  "Row-level security",
+                  "Verified private attachments",
+                  "CSV import and export",
+                  "Installable Progressive Web App",
+                  "Responsive layouts for desktop and phone",
+                  "Light and dark themes",
+                  "English and Khmer interface"
+                ]
+              }
+            }
+          },
+          "architecture": {
+            "intro": "Four diagrams, checked against the Nuxt configuration, the Nitro routes, the project realtime channel and the database migrations. Select one to open it full size.",
+            "diagrams": {
+              "architecture": {
+                "title": "System architecture",
+                "text": "A Nuxt single-page app and Nitro server routes run on Vercel. The browser talks to Supabase PostgreSQL, Auth, Storage and Realtime, and Nitro handles server-side jobs, with optional email delivery through Resend."
+              },
+              "database": {
+                "title": "Database architecture",
+                "text": "Selected foreign key relationships between workspaces, projects, tasks and supporting records. Versioned migrations define the schema, the access policies and the function contracts."
+              },
+              "realtime": {
+                "title": "Realtime collaboration flow",
+                "text": "A task move starts as an optimistic update in the client, commits in PostgreSQL and is reconciled in the other authorized tabs."
+              },
+              "auth": {
+                "title": "Authentication and authorization",
+                "text": "Supabase sessions identify the caller. Access is then authorized by row-level security, project-scoped RPCs and private Storage policies."
+              }
+            }
+          },
+          "engineering": {
+            "intro": "What the full-stack work looks like beyond the list of technologies.",
+            "items": [
+              {
+                "title": "PostgreSQL RPC architecture",
+                "text": "Operations that change several records, such as moving a task, run as PostgreSQL functions that authorize the caller first. The Kanban move updates position and status inside one database transaction and logs the change."
+              },
+              {
+                "title": "Row-level security and project isolation",
+                "text": "Workspace membership, project roles and restricted projects are enforced by row-level security and by authorization checks inside privileged functions, so access does not depend on the interface."
+              },
+              {
+                "title": "Optimistic updates with Realtime reconciliation",
+                "text": "The client that makes a change shows it at once. Pending writes are scoped to a board, peers receive project events and refresh the affected cards or the board, and the query cache rejects stale results that race with newer local writes."
+              },
+              {
+                "title": "Recurring task scheduling",
+                "text": "Completing a recurring task can create its next occurrence. The rule supports intervals, selected weekdays, pause, skip and end conditions, and database or maintenance jobs handle deadline notifications, reminders and due-date automations."
+              },
+              {
+                "title": "Secure attachment verification",
+                "text": "The stored object is checked against its recorded uploader, type and size. The server verifies pending files before peers can download them, Storage policies limit access, and failed or removed files are queued for cleanup."
+              },
+              {
+                "title": "Migration management",
+                "text": "Versioned SQL migrations define schema changes, access policies and function contracts. All 57 apply on a fresh local Supabase database, and rollback scripts exist for selected changes."
+              },
+              {
+                "title": "Bounded reads and rendering",
+                "text": "Targeted card reads, cursor-based time queries, capped board rendering and windowed timeline rows limit the work done for large projects. No new benchmark was taken for this portfolio."
+              },
+              {
+                "title": "Layered automated testing",
+                "text": "Unit tests, Nitro integration tests, pgTAP database assertions and Playwright browser scenarios each exercise a separate layer."
+              }
+            ]
+          },
+          "challenges": {
+            "items": [
+              {
+                "title": "Duplicate Kanban cards during drag and drop",
+                "problem": "The drag library’s temporary DOM order competed with Vue’s data-driven rendering, so a card could appear twice.",
+                "solution": "The board now uses stable draggable items, and the saved move is reconciled through a project-scoped optimistic queue.",
+                "outcome": "The Kanban browser scenarios passed in the final Chromium run."
+              },
+              {
+                "title": "Optimistic updates versus Realtime events",
+                "problem": "The client that makes a change shows it at once, while the database event for the same change arrives later and can race with newer local writes.",
+                "solution": "Pending writes are tracked per board, peers refresh only the affected cards, and the query cache rejects stale results that race with newer local writes.",
+                "outcome": "Repeated and filtered Kanban moves passed in the final browser run, using a stable pointer target after the card animation."
+              },
+              {
+                "title": "Recurrence migration signature mismatch",
+                "problem": "The advanced recurrence migration revoked and granted access using an argument list that did not match the function it configured.",
+                "solution": "The grant and revoke statements now use the function’s exact argument list, including both boolean arguments.",
+                "outcome": "The migration applied on isolated PostgreSQL 17, and the recurrence configuration function ran during the demo data seed."
+              },
+              {
+                "title": "Stale reports in a realtime app",
+                "problem": "Comparing a board’s newest task timestamp misses updates when that maximum does not change, and a status change can add activity without writing a task.",
+                "solution": "Timestamp-derived cache keys were replaced with stable project keys and explicit, project-scoped invalidation after relevant writes and peer updates.",
+                "outcome": "Two browser sessions showed updated analytics and recent activity after a saved task move."
+              },
+              {
+                "title": "Archived projects in workspace search",
+                "problem": "Task search filtered out archived tasks, but its join still included archived projects, so they could show up in active workspace search.",
+                "solution": "A corrective migration filters the joined project as well.",
+                "outcome": "A pgTAP case checks the search before and after archiving, and the corrected function was verified with a scoped rollback and reapply."
+              },
+              {
+                "title": "Consistent time tracking",
+                "problem": "Time tracking has to stay consistent as people start and stop timers, move tasks between projects and page through long time histories.",
+                "solution": "A database constraint allows one active timer per user, stopping and cross-project moves respect the caller’s access to the task, and paged time reads return separate totals.",
+                "outcome": "Time-entry behavior is covered by the local test run. No timing benchmark was taken."
+              },
+              {
+                "title": "Protecting attachments and workspace data",
+                "problem": "A private file must belong to the right project, task and uploader before anyone else can download it.",
+                "solution": "Database and Storage checks tie each path to its project, task and uploader, and Nitro checks the uploaded object before the verification state is updated.",
+                "outcome": "The pgTAP run includes the Storage metadata assertions. Verified uploads on the hosted deployment have not been checked."
+              }
+            ]
+          },
+          "testing": {
+            "statsNote": "Final local run on 7 December 2026: a production build, a freshly seeded disposable Supabase stack, and Chromium with one worker. These are separate suites, so the counts are not added together.",
+            "stats": {
+              "unit": "Vitest unit tests passed (28 files)",
+              "integration": "Nitro integration tests passed",
+              "pgtap": "pgTAP assertions passed (16 files)",
+              "migrations": "Migrations applied on a fresh local database",
+              "rollback": "Rollback and reapply check (search function)",
+              "browser": "Playwright scenarios executed and passed in Chromium"
+            },
+            "verified": [
+              "TypeScript, ESLint, Prettier and the production build passed, and the dependency audit reported no known vulnerabilities for the lockfile.",
+              "All 71 Playwright scenarios were executed against the final production build and passed.",
+              "The pgTAP files include the Storage metadata checks and the archived-project search regression.",
+              "Two browser sessions confirmed that analytics and recent activity update after a saved task move."
+            ],
+            "practices": [
+              "Separate unit, Nitro, pgTAP and browser suites for each layer",
+              "Versioned migrations, with rollback scripts for selected changes",
+              "A fictional demo workspace seeded through normal application operations",
+              "Strict TypeScript, ESLint and Prettier"
+            ],
+            "pending": [
+              "Hosted behavior is not verified: Google and GitHub sign-in, email confirmation, Resend email, cross-account Realtime, verified uploads and scheduled maintenance",
+              "Authenticated behavior on the Vercel deployment and the hosted database migrations were not checked in this pass",
+              "Safari, physical touch devices and hosted font rendering were not tested",
+              "No fresh performance benchmark was taken for this portfolio"
+            ]
+          },
+          "demoNote": "About 80 seconds, recorded in the running application with fictional data.",
+          "mobile": "The same application at phone width: Kanban columns scroll sideways, task details open as a panel, and the interface can be switched to Khmer. The screenshots were captured in a 390 × 844 browser viewport.",
+          "gallery": {
+            "intro": "The remaining desktop screens, grouped by area. All screenshots show a fictional demo workspace.",
+            "groups": {
+              "tasks": "Projects & tasks",
+              "planning": "Planning",
+              "reporting": "Reporting & time",
+              "workflow": "Workflow & notes"
+            }
+          }
+        }
+      },
       "school-management-system": {
         "tagline": "Role-based Spring Boot REST API for school administration",
         "card": "A comprehensive Spring Boot backend for managing academic operations, student enrollment, attendance, grading, school finance and communication across four distinct user roles.",
@@ -1041,7 +1366,14 @@
           "parent": "Parent",
           "api": "API",
           "engineering": "Engineering & testing"
-        }
+        },
+        "users": "Who it’s for",
+        "featured": "Featured screenshots",
+        "technicalArchitecture": "Technical architecture",
+        "engineering": "Engineering highlights",
+        "outcome": "Verified outcome",
+        "mobileExperience": "Mobile experience",
+        "fullGallery": "Full screenshot gallery"
       }
     },
     "skills": {

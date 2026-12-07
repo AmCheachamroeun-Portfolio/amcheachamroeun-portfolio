@@ -21,6 +21,8 @@ test.describe('navigation', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'CashCompass' })).toBeVisible()
     await open(page, '/projects/resumecraft')
     await expect(page.getByRole('heading', { level: 1, name: 'ResumeCraft' })).toBeVisible()
+    await open(page, '/projects/stack-board')
+    await expect(page.getByRole('heading', { level: 1, name: 'StackBoard' })).toBeVisible()
     await open(page, '/projects/not-a-project')
     await expect(page.getByText('Page not found').first()).toBeVisible()
   })
@@ -63,7 +65,7 @@ test.describe('projects', () => {
   test('Live Demo and Source Code links are public and open safely', async ({ page }) => {
     await open(page, '/projects')
     const live = page.getByRole('link', { name: /live demo/i })
-    await expect(live).toHaveCount(2)
+    await expect(live).toHaveCount(3)
     for (const a of await live.all()) {
       await expect(a).toHaveAttribute('href', /^https:\/\/[a-z0-9-]+\.vercel\.app\/?$/)
       await expect(a).toHaveAttribute('target', '_blank')
@@ -82,6 +84,28 @@ test.describe('projects', () => {
     await expect(page.getByRole('link', { name: /source code/i }).first()).toHaveAttribute('href', 'https://github.com/Am-CheaChamroeun/School-Management-System-Spring')
     await page.locator('#cs-gallery').scrollIntoViewIfNeeded()
     await expect(page.locator('#cs-gallery').getByRole('button', { name: /^(Admin|Teacher|Student|Parent|API|Engineering & testing)/ })).toHaveCount(6)
+  })
+
+  test('the StackBoard case study has its sections, exact links, a lazy video and a diagram viewer', async ({ page }) => {
+    const videos: string[] = []
+    page.on('request', (r) => r.url().includes('/video/upload/') && videos.push(r.url()))
+    await open(page, '/projects/stack-board')
+    await expect(page.getByRole('heading', { level: 1, name: 'StackBoard' })).toBeVisible()
+    for (const id of ['overview', 'role', 'demo', 'featured', 'features', 'stack', 'architecture', 'engineering', 'challenges', 'testing', 'mobile', 'gallery']) await expect(page.locator(`#cs-${id}`)).toHaveCount(1)
+    await expect(page.getByRole('link', { name: /live demo/i }).first()).toHaveAttribute('href', 'https://stack-board.vercel.app/')
+    await expect(page.getByRole('link', { name: /source code/i }).first()).toHaveAttribute('href', 'https://github.com/AmCheachamroeun-Portfolio/stack-board')
+    // the video is only requested after Play, and never starts by itself
+    await page.waitForTimeout(1500)
+    expect(videos).toEqual([])
+    await expect(page.locator('video[autoplay]')).toHaveCount(0)
+    // the four architecture diagrams open in the shared viewer and give focus back when it closes
+    await expect(page.locator('#cs-architecture figcaption button')).toHaveCount(4) // one Enlarge button per diagram
+    const enlarge = page.locator('#cs-architecture figcaption button').first()
+    await enlarge.click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(enlarge).toBeFocused()
   })
 
   test('a diagram opens full size, zooms and returns focus when closed', async ({ page }) => {
@@ -161,7 +185,7 @@ test.describe('contact', () => {
 
 test.describe('mobile', () => {
   test.use({ viewport: { width: 390, height: 800 } })
-  for (const path of ['/about', '/projects', '/experience', '/contact']) {
+  for (const path of ['/about', '/projects', '/projects/stack-board', '/experience', '/contact']) {
     test(`${path} has no horizontal scrolling`, async ({ page }) => {
       await open(page, path)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)

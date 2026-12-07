@@ -4,7 +4,7 @@ import en from '../i18n/locales/en.json'
 import km from '../i18n/locales/km.json'
 import zh from '../i18n/locales/zh-CN.json'
 import { getProjectMedia } from './projectMedia'
-import { backendShowcases } from './showcases'
+import { backendShowcases, fullstackShowcases } from './showcases'
 
 describe('Cloudinary URLs', () => {
   it('builds versionless, optimised image URLs from a public ID', () => {
@@ -82,5 +82,71 @@ describe('School Management System media', () => {
     const d = backendShowcases[slug].diagrams
     const ids = new Set(m.diagrams.map((x) => x.id))
     for (const id of [d.architecture, d.erdOverview, d.erdFull, d.authentication, ...d.workflows.map((w) => w.diagram)]) expect(ids.has(id)).toBe(true)
+  })
+})
+
+describe('StackBoard media', () => {
+  const slug = 'stack-board'
+  const m = getProjectMedia(slug)!
+  const all = [...m.desktop, ...m.mobile, ...m.diagrams]
+
+  it('has 24 desktop screenshots, 6 mobile screenshots and 4 diagrams', () => {
+    expect([m.desktop.length, m.mobile.length, m.diagrams.length]).toEqual([24, 6, 4])
+  })
+  it('has unique image URLs and no GIF', () => {
+    const urls = all.map((s) => s.remote.full.src)
+    expect(new Set(urls).size).toBe(urls.length)
+    expect(m.gif).toBeUndefined()
+  })
+  it('keeps the cover and poster local, and plays the Cloudinary video', () => {
+    for (const u of [m.coverLight, m.poster]) expect(u && !u.includes('cloudinary')).toBeTruthy()
+    expect(m.video).toBe('https://res.cloudinary.com/df3cyznc/video/upload/f_auto,q_auto/stack-board-product-demo')
+  })
+  it('delivers the diagrams as the untransformed vector, and screenshots as optimised images', () => {
+    for (const d of m.diagrams) {
+      expect(d.remote.full.src).toBe(`https://res.cloudinary.com/df3cyznc/image/upload/${slug}-${d.id}`)
+      expect(d.zoom).toBeDefined()
+    }
+    for (const s of [...m.desktop, ...m.mobile]) expect(s.remote.full.src).toContain('f_auto,q_auto,c_limit')
+  })
+  it('numbers the screenshots without a double prefix', () => {
+    expect(m.desktop[0].id).toBe('01-dashboard')
+    expect(m.mobile[0].id).toBe('mobile-01-dashboard')
+    expect(m.diagrams.map((d) => d.id)).toEqual(['architecture', 'database-architecture', 'realtime-flow', 'auth-security'])
+  })
+  it('places every screenshot once: featured, then the grouped gallery', () => {
+    const f = fullstackShowcases[slug]
+    const used = [...f.featured, ...f.gallery.flatMap((g) => g.shots)]
+    expect(new Set(used).size).toBe(used.length)
+    expect([...used].sort()).toEqual(m.desktop.map((s) => s.id).sort())
+    expect(f.featured.length).toBeGreaterThanOrEqual(6)
+    expect(f.featured.length).toBeLessThanOrEqual(8)
+    expect([...f.mobile].sort()).toEqual(m.mobile.map((s) => s.id).sort())
+    const ids = new Set(m.diagrams.map((d) => d.id))
+    for (const id of Object.values(f.diagrams)) expect(ids.has(id)).toBe(true)
+  })
+  it('keeps the test suites separate: no summed or combined figure', () => {
+    const stats = fullstackShowcases[slug].testStats
+    expect(stats.map((x) => x.id)).toEqual(['unit', 'integration', 'pgtap', 'migrations', 'rollback', 'browser'])
+    expect(stats.some((x) => /total|combined/i.test(x.id))).toBe(false)
+  })
+  it.each([
+    ['en', en],
+    ['km', km],
+    ['zh-CN', zh],
+  ] as const)('has a caption and alt text for every picture, and complete showcase text, in %s', (_lang, locale) => {
+    const text = locale.content.projects[slug]
+    for (const s of all) {
+      expect(text.media).toHaveProperty([s.id])
+      expect(text.mediaAlt).toHaveProperty([s.id])
+    }
+    const f = fullstackShowcases[slug]
+    const sc = text.showcase
+    expect(Object.keys(sc.features.categories)).toEqual([...f.featureCategories])
+    expect(sc.engineering.items).toHaveLength(f.engineering)
+    expect(sc.challenges.items).toHaveLength(f.challenges)
+    expect(Object.keys(sc.testing.stats)).toEqual(f.testStats.map((x) => x.id))
+    expect(Object.keys(sc.architecture.diagrams)).toEqual(['architecture', 'database', 'realtime', 'auth'])
+    expect(Object.keys(sc.gallery.groups)).toEqual(f.gallery.map((g) => g.id))
   })
 })
