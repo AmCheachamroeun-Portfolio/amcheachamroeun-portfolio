@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { projects, featuredProject, profile } from './portfolio'
 import { getProjectMedia } from './projectMedia'
-import { backendShowcases, fullstackShowcases } from './showcases'
+import { backendShowcases } from './showcases'
 import { publicLiveUrl } from '../lib/url'
 
 describe('CV configuration', () => {
@@ -41,6 +41,6 @@ describe('projects', () => {
     expect(m?.video).toContain('/video/upload/')
     // an animated GIF preview is optional: StackBoard has none, and plays its video behind a poster instead
     if (m?.gif) expect(m.gif).toMatch(/\/image\/upload\/[^/]+\.gif$/)
-    else expect(fullstackShowcases[slug]).toBeDefined()
+    else expect(m?.poster).toBeTruthy()
   })
 })

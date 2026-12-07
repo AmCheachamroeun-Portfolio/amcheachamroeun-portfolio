@@ -91,7 +91,10 @@ test.describe('projects', () => {
     page.on('request', (r) => r.url().includes('/video/upload/') && videos.push(r.url()))
     await open(page, '/projects/stack-board')
     await expect(page.getByRole('heading', { level: 1, name: 'StackBoard' })).toBeVisible()
-    for (const id of ['overview', 'role', 'demo', 'featured', 'features', 'stack', 'architecture', 'engineering', 'challenges', 'testing', 'mobile', 'gallery']) await expect(page.locator(`#cs-${id}`)).toHaveCount(1)
+    const sections = ['overview', 'objectives', 'problem', 'role', 'stack', 'features', 'architecture', 'challenges', 'demo', 'gallery']
+    await expect(page.locator('section[id^="cs-"]')).toHaveCount(sections.length)
+    expect(await page.locator('section[id^="cs-"]').evaluateAll((nodes) => nodes.map((node) => node.id))).toEqual(sections.map((id) => `cs-${id}`))
+    for (const id of ['objectives', 'features', 'challenges']) await expect(page.locator(`#cs-${id} li`)).toHaveCount(3)
     await expect(page.getByRole('link', { name: /live demo/i }).first()).toHaveAttribute('href', 'https://stack-board.vercel.app/')
     await expect(page.getByRole('link', { name: /source code/i }).first()).toHaveAttribute('href', 'https://github.com/AmCheachamroeun-Portfolio/stack-board')
     // the video is only requested after Play, and never starts by itself
@@ -99,8 +102,11 @@ test.describe('projects', () => {
     expect(videos).toEqual([])
     await expect(page.locator('video[autoplay]')).toHaveCount(0)
     // the four architecture diagrams open in the shared viewer and give focus back when it closes
-    await expect(page.locator('#cs-architecture figcaption button')).toHaveCount(4) // one Enlarge button per diagram
-    const enlarge = page.locator('#cs-architecture figcaption button').first()
+    const gallery = page.locator('#cs-gallery')
+    await gallery.scrollIntoViewIfNeeded()
+    await gallery.getByRole('button', { name: 'Architecture overview 4' }).click()
+    const enlarge = gallery.getByRole('button', { name: /System architecture: Nuxt and Nitro on Vercel/ })
+    await expect(enlarge).toBeVisible()
     await enlarge.click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')

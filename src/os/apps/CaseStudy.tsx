@@ -7,12 +7,11 @@ import { MockBadge } from '../../components/ui/MockBadge'
 import { mockImages, pickImage } from '../../data/images'
 import { featuredProject, socials, type Project } from '../../data/portfolio'
 import { coverFor, getProjectMedia, type MediaShot } from '../../data/projectMedia'
-import { backendShowcases, fullstackShowcases } from '../../data/showcases'
+import { backendShowcases } from '../../data/showcases'
 import { useIsDark } from '../../hooks/useIsDark'
 import { SHOW_PLACEHOLDERS } from '../../lib/placeholder'
 import { publicLiveUrl } from '../../lib/url'
 import * as Backend from './BackendShowcase'
-import * as Fullstack from './FullstackShowcase'
 import { ProjectActions } from './ProjectActions'
 import { easeOut } from '../../lib/motion'
 import { MediaGallery, ProjectVideo, type GalleryItem, type GallerySet } from './MediaGallery'
@@ -194,26 +193,16 @@ export function CaseStudy({
   /* a backend project: extra sections (data/showcases.ts) and a gallery grouped by role */
   const showcase = backendShowcases[project.slug]
   const showcaseText = showcase ? (t(`content.projects.${project.slug}.showcase` as 'content.projects.school-management-system.showcase', { returnObjects: true }) as unknown as Backend.ShowcaseText) : undefined
-  /* a full-stack project with a UI: its own case-study sections (data/showcases.ts, os/apps/FullstackShowcase.tsx) */
-  const fullstack = fullstackShowcases[project.slug]
-  const fullstackText = fullstack ? (t(`content.projects.${project.slug}.showcase` as 'content.projects.cashcompass.tagline', { returnObjects: true }) as unknown as Fullstack.FullstackText) : undefined
   const findDiagram: Backend.FindDiagram = (id) => {
     const s = media?.diagrams.find((d) => d.id === id)
     return s && shotItem(s)
   }
   const sets: GallerySet[] = []
-  /* the full-stack showcase builds its own sets: featured shots, mobile, and the rest grouped by area */
-  const shot = (id: string) => media?.desktop.find((x) => x.id === id)
-  const fsFeatured = fullstack ? fullstack.featured.flatMap((id) => shot(id) ?? []).map(shotItem) : []
-  const fsMobile = fullstack ? fullstack.mobile.flatMap((id) => media?.mobile.find((x) => x.id === id) ?? []).map(shotItem) : []
-  const fsGroups: GallerySet[] =
-    fullstack && fullstackText
-      ? fullstack.gallery
-          .map((g) => ({ id: g.id, label: fullstackText.gallery.groups[g.id], items: g.shots.flatMap((id) => shot(id) ?? []).map(shotItem) }))
-          .filter((g) => g.items.length)
-      : []
   if (media?.desktop.length) sets.push({ id: 'desktop', label: t('os.projects.study.sets.desktop'), items: media.desktop.map(shotItem) })
   if (media?.mobile.length) sets.push({ id: 'mobile', label: t('os.projects.study.sets.mobile'), portrait: true, items: media.mobile.map(shotItem) })
+  if (media?.diagrams.length && !showcase) {
+    sets.push({ id: 'diagrams', label: t('os.projects.study.architecture'), contain: true, items: media.diagrams.map(shotItem) })
+  }
   for (const g of media?.groups ?? []) sets.push({ id: g.id, label: t(`os.projects.study.groups.${g.id}`), contain: true, items: g.items.map(shotItem) })
   /* nothing configured: the project's own `gallery` paths, or its preview + labelled mock frames */
   const legacy = useMemo(() => {
@@ -292,7 +281,6 @@ export function CaseStudy({
       <>
         <p className="max-w-3xl text-[15px] leading-8 text-muted">{text.description}</p>
         {showcaseText && <Backend.OverviewCards text={showcaseText} />}
-        {fullstackText && <Fullstack.FullstackOverview text={fullstackText} />}
         {facts}
       </>
     ),
@@ -336,63 +324,7 @@ export function CaseStudy({
     ),
   }
 
-  const fullstackBlocks: Block[] | undefined =
-    fullstack && fullstackText
-      ? [
-          overview,
-          { id: 'role', label: t('os.projects.study.role'), body: <Fullstack.FullstackRole text={fullstackText} /> },
-          {
-            ...demo,
-            body: (
-              <>
-                <ProjectVideo src={media?.video} gif={media?.gif} poster={media?.poster} title={t('os.projects.study.demoLabel', { name: project.name })} />
-                <p className="mt-2 font-mono text-[10.5px] leading-5 text-faint">{fullstackText.demoNote}</p>
-              </>
-            ),
-          },
-          {
-            id: 'featured',
-            label: t('os.projects.study.featured'),
-            show: fsFeatured.length > 0,
-            body: <MediaGallery title={t('os.projects.study.featured')} sets={[{ id: 'featured', label: t('os.projects.study.featured'), items: fsFeatured }]} />,
-          },
-          { id: 'features', label: t('os.projects.study.features'), body: <Fullstack.Features showcase={fullstack} text={fullstackText} /> },
-          stack,
-          {
-            id: 'architecture',
-            label: t('os.projects.study.technicalArchitecture'),
-            body: <Fullstack.TechnicalArchitecture showcase={fullstack} text={fullstackText} find={findDiagram} />,
-          },
-          { id: 'engineering', label: t('os.projects.study.engineering'), body: <Fullstack.Engineering text={fullstackText} /> },
-          { id: 'challenges', label: t('os.projects.study.challenges'), body: <Fullstack.Challenges text={fullstackText} /> },
-          { id: 'testing', label: t('os.projects.study.testing'), body: <Fullstack.TestingSection showcase={fullstack} text={fullstackText} /> },
-          {
-            id: 'mobile',
-            label: t('os.projects.study.mobileExperience'),
-            show: fsMobile.length > 0,
-            body: (
-              <>
-                <p className="mb-4 max-w-3xl text-[14px] leading-7 text-muted">{fullstackText.mobile}</p>
-                <MediaGallery title={t('os.projects.study.mobileExperience')} sets={[{ id: 'mobile', label: t('os.projects.study.sets.mobile'), portrait: true, items: fsMobile }]} />
-              </>
-            ),
-          },
-          {
-            id: 'gallery',
-            label: t('os.projects.study.fullGallery'),
-            show: fsGroups.length > 0,
-            body: (
-              <>
-                <p className="mb-4 max-w-3xl text-[14px] leading-7 text-muted">{fullstackText.gallery.intro}</p>
-                <MediaGallery title={t('os.projects.study.fullGallery')} sets={fsGroups} />
-              </>
-            ),
-          },
-        ]
-      : undefined
-
   const blocks: Block[] =
-    fullstackBlocks ??
     (showcase && showcaseText
       ? [
           overview,

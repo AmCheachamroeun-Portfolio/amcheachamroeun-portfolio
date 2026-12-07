@@ -393,8 +393,7 @@ export const projects: Project[] = [
     liveUrl: 'https://resume-builder-eight-amber-93.vercel.app', // public Vercel deployment (listed on the GitHub repo); leave '' to hide the Live Demo button
   },
   {
-    // Nuxt + Supabase project-management platform. Text: content.projects.stack-board; media: data/projectMedia.ts;
-    // extra case-study sections (features, diagrams, engineering, testing): data/showcases.ts.
+    // StackBoard case-study copy lives in the locale files. Its media is configured in projectMedia.ts.
     name: 'StackBoard',
     slug: 'stack-board',
     // the card shows the first four

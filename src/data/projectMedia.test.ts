@@ -4,7 +4,7 @@ import en from '../i18n/locales/en.json'
 import km from '../i18n/locales/km.json'
 import zh from '../i18n/locales/zh-CN.json'
 import { getProjectMedia } from './projectMedia'
-import { backendShowcases, fullstackShowcases } from './showcases'
+import { backendShowcases } from './showcases'
 
 describe('Cloudinary URLs', () => {
   it('builds versionless, optimised image URLs from a public ID', () => {
@@ -114,39 +114,23 @@ describe('StackBoard media', () => {
     expect(m.mobile[0].id).toBe('mobile-01-dashboard')
     expect(m.diagrams.map((d) => d.id)).toEqual(['architecture', 'database-architecture', 'realtime-flow', 'auth-security'])
   })
-  it('places every screenshot once: featured, then the grouped gallery', () => {
-    const f = fullstackShowcases[slug]
-    const used = [...f.featured, ...f.gallery.flatMap((g) => g.shots)]
-    expect(new Set(used).size).toBe(used.length)
-    expect([...used].sort()).toEqual(m.desktop.map((s) => s.id).sort())
-    expect(f.featured.length).toBeGreaterThanOrEqual(6)
-    expect(f.featured.length).toBeLessThanOrEqual(8)
-    expect([...f.mobile].sort()).toEqual(m.mobile.map((s) => s.id).sort())
-    const ids = new Set(m.diagrams.map((d) => d.id))
-    for (const id of Object.values(f.diagrams)) expect(ids.has(id)).toBe(true)
-  })
-  it('keeps the test suites separate: no summed or combined figure', () => {
-    const stats = fullstackShowcases[slug].testStats
-    expect(stats.map((x) => x.id)).toEqual(['unit', 'integration', 'pgtap', 'migrations', 'rollback', 'browser'])
-    expect(stats.some((x) => /total|combined/i.test(x.id))).toBe(false)
-  })
   it.each([
     ['en', en],
     ['km', km],
     ['zh-CN', zh],
-  ] as const)('has a caption and alt text for every picture, and complete showcase text, in %s', (_lang, locale) => {
+  ] as const)('has a caption and alt text for every picture, and concise case-study text, in %s', (_lang, locale) => {
     const text = locale.content.projects[slug]
     for (const s of all) {
       expect(text.media).toHaveProperty([s.id])
       expect(text.mediaAlt).toHaveProperty([s.id])
     }
-    const f = fullstackShowcases[slug]
-    const sc = text.showcase
-    expect(Object.keys(sc.features.categories)).toEqual([...f.featureCategories])
-    expect(sc.engineering.items).toHaveLength(f.engineering)
-    expect(sc.challenges.items).toHaveLength(f.challenges)
-    expect(Object.keys(sc.testing.stats)).toEqual(f.testStats.map((x) => x.id))
-    expect(Object.keys(sc.architecture.diagrams)).toEqual(['architecture', 'database', 'realtime', 'auth'])
-    expect(Object.keys(sc.gallery.groups)).toEqual(f.gallery.map((g) => g.id))
+    expect(text.description).toBeTruthy()
+    expect(text.highlights).toHaveLength(3)
+    expect(text.study.objectives).toHaveLength(3)
+    expect(text.study.problem).toBeTruthy()
+    expect(text.study.solution).toBeTruthy()
+    expect(text.study.role).toHaveLength(3)
+    expect(text.study.architecture).toBeTruthy()
+    expect(text.study.challenges).toHaveLength(3)
   })
 })
